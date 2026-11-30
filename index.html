@@ -3,488 +3,259 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0d0c0a">
-<meta name="color-scheme" content="dark">
-<title>milt — сайты, боты, 3D</title>
-<meta name="description" content="milt: сайты, Telegram-боты и 3D-сцены. От макета до деплоя.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230d0c0a'/%3E%3Cpath d='M14 46V18l9 14 9-14v28' fill='none' stroke='%23d8ff4a' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet">
-<style>:root{
-  --bg:#0b0a08;
-  --panel:#11100c;
-  --ink:#f2efe4;
-  --muted:#a39c8d;
-  --dim:#6f6a5d;
-  --line:#2b2820;
-  --line-2:#1d1b15;
-  --accent:#d8ff4a;
-  --serif:"Pixelify Sans",Georgia,serif;
-  --sans:"Pixelify Sans","Segoe UI",sans-serif;
-  --mono:"Pixelify Sans",Consolas,monospace;
-  --ease:cubic-bezier(.2,.9,.2,1);
-  --pad:clamp(20px,4vw,56px);
-  --max:1180px;
+<meta name="color-scheme" content="light">
+<title>milt — сайты и Telegram-боты</title>
+<meta name="description" content="milt: лендинги, сайты и Telegram-боты на Python. Вёрстка, анимации, логика — от макета до деплоя.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23f7f5f0'/%3E%3Ctext x='32' y='46' font-family='Georgia,serif' font-size='40' fill='%231b1a17' text-anchor='middle'%3Em%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#f7f5f0;
+  --ink:#1b1a17;
+  --body:#3f3b34;
+  --muted:#6f6a5f;
+  --rule:#dcd6c9;
+  --accent:#9c3d1e;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --pad:clamp(20px,4vw,40px);
+  --max:1080px;
 }
 *{box-sizing:border-box}
-html{background:var(--bg);scroll-behavior:smooth;scroll-padding-top:84px;scrollbar-color:#2b2820 var(--bg)}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--sans);
-  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--body);
+  font:17px/1.65 var(--sans);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,figure,dl,dd,ul{margin:0}
+ul{padding:0;list-style:none}
+img{display:block;max-width:100%}
 a{color:inherit;text-decoration:none}
-h1,h2,h3,p,figure,ol,ul{margin:0}
-ol,ul{padding:0;list-style:none}
-img{max-width:100%}
-::selection{background:var(--accent);color:#0b0a08}
+::selection{background:#e8e1d1;color:var(--ink)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 
-#bg{position:fixed;inset:0;z-index:0;pointer-events:none;display:block}
-.grain{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
-
-.progress{position:fixed;inset:0 0 auto;height:2px;z-index:41;pointer-events:none}
-.progress i{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:0 50%;
-  background:var(--accent);will-change:transform}
-
-main,header,footer{position:relative;z-index:2}
-.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--pad)}
-.mono{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+.wrap{max-width:var(--max);margin:0 auto;padding-left:var(--pad);padding-right:var(--pad)}
 
 /* ---------- шапка ---------- */
-header{position:fixed;inset:0 0 auto;z-index:40;background:#0b0a08;
-  border-bottom:1px solid var(--line);transition:border-color .3s,background .3s}
-header.scrolled{background:#080705;border-color:#3a3629}
-.bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:24px;height:64px;
-  transition:height .25s var(--ease)}
-header.scrolled .bar{height:56px}
-.logo{justify-self:start;display:inline-flex;align-items:center;gap:9px;
-  font-family:var(--serif);font-size:22px;letter-spacing:-.02em;line-height:1}
-.logo i{display:block;width:8px;height:8px;background:var(--accent);border-radius:0;
-  animation:blink 3.2s steps(1,end) infinite}
-nav{display:flex;gap:8px;justify-self:center;align-items:center}
-nav a{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
-  color:var(--muted);padding:7px 10px;transition:background .15s steps(2,end),color .15s}
-nav a:hover{background:var(--accent);color:#0b0a08}
-nav a.active{color:var(--accent)}
-.top-link{justify-self:end;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
-  color:var(--muted);padding:8px 13px;border:1px solid var(--line);
-  transition:background .15s steps(2,end),color .15s,border-color .15s}
-.top-link:hover{background:var(--accent);border-color:var(--accent);color:#0b0a08}
-
-/* ---------- боковой рельс ---------- */
-.rail{position:fixed;left:22px;top:50%;transform:translateY(-50%);z-index:30;padding:0;
-  display:flex;flex-direction:column;align-items:flex-start;gap:15px}
-.rail a{display:flex;align-items:center;gap:8px;padding:0;font-family:var(--mono);font-size:9.5px;
-  letter-spacing:.16em;text-transform:uppercase;color:var(--dim);transition:color .15s}
-.rail a b{font-weight:400;transition:color .15s}
-.rail a span{max-width:0;overflow:hidden;white-space:nowrap;opacity:0;color:var(--accent);
-  transition:max-width .25s steps(3,end),opacity .2s}
-.rail a:hover{background:transparent;color:var(--dim)}
-.rail a:hover b,.rail a.active b{color:var(--accent)}
-.rail a:hover span,.rail a.active span{max-width:90px;opacity:1}
-@media (max-width:1340px){.rail{display:none}}
+header{border-bottom:1px solid var(--rule)}
+.bar{display:flex;align-items:baseline;justify-content:space-between;gap:20px;padding-top:22px;padding-bottom:22px}
+.logo{font-family:var(--serif);font-size:23px;line-height:1;color:var(--ink);letter-spacing:-.01em}
+nav{display:flex;flex-wrap:wrap;gap:clamp(14px,2.4vw,30px);font-size:15px}
+nav a{color:var(--muted);padding-bottom:2px;border-bottom:1px solid transparent;transition:color .15s,border-color .15s}
+nav a:hover{color:var(--ink);border-color:var(--ink)}
 
 /* ---------- герой ---------- */
-.hero{position:relative;min-height:100svh;display:grid;place-items:center;text-align:center;
-  padding:126px 0 92px;overflow:hidden;isolation:isolate}
-.hero>.wrap{position:relative;z-index:1;width:100%}
-.hero::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
-  background:radial-gradient(56% 50% at 50% 46%,rgba(11,10,8,.78) 0%,rgba(11,10,8,.42) 48%,rgba(11,10,8,0) 74%)}
-.tag{display:inline-flex;align-items:center;gap:10px;padding:7px 12px;border:1px solid var(--line);
-  letter-spacing:.18em;color:var(--muted);background:rgba(11,10,8,.5)}
-.tag::before{content:"";width:6px;height:6px;background:var(--accent);border-radius:0;
-  animation:blink 3.2s steps(1,end) infinite}
-h1.name{font-family:var(--serif);font-weight:400;font-size:clamp(76px,17vw,200px);line-height:.86;
-  letter-spacing:-.02em;perspective:900px;margin:clamp(22px,3.4vw,38px) 0 0}
-.name-inner{display:inline-flex;transform-style:preserve-3d;will-change:transform;transform:rotateX(4deg) rotateY(-8deg)}
-.name .l{display:inline-block;transform-origin:50% 88%;transform-style:preserve-3d;
-  background:linear-gradient(180deg,#fffdf4 6%,#efe9d8 40%,#c9c2ad 72%,#8d8674 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(2px 2px 0 #4a463a) drop-shadow(4px 4px 0 #3b382f) drop-shadow(7px 7px 0 #2b2922)
-         drop-shadow(10px 10px 0 #1d1b17) drop-shadow(0 24px 40px rgba(0,0,0,.65));
-  animation:levitate 8s ease-in-out infinite;animation-delay:calc(var(--i) * -1.25s);will-change:transform}
-.name .l.dot{-webkit-text-fill-color:var(--accent);color:var(--accent);margin-left:-.04em;
-  filter:drop-shadow(2px 2px 0 #3b382f) drop-shadow(6px 6px 0 #232019) drop-shadow(0 0 34px rgba(216,255,74,.4))}
-@keyframes levitate{
-  0%{transform:translate3d(0,0,0) rotateX(0deg) rotateY(0deg)}
-  25%{transform:translate3d(0,-17px,14px) rotateX(9deg) rotateY(-8deg)}
-  50%{transform:translate3d(0,-5px,0) rotateX(-5deg) rotateY(7deg)}
-  75%{transform:translate3d(0,-20px,8px) rotateX(7deg) rotateY(-3deg)}
-  100%{transform:translate3d(0,0,0) rotateX(0deg) rotateY(0deg)}
-}
-.lede{font-size:clamp(19px,2.1vw,26px);line-height:1.4;max-width:600px;margin:clamp(20px,3vw,30px) auto 0;
-  text-wrap:balance;color:var(--ink)}
-.lede b{font-weight:400;color:var(--accent)}
-.actions{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:34px}
-.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;
-  padding:14px 26px;background:var(--accent);color:#0b0a08;font-family:var(--sans);font-size:15px;
-  font-weight:500;border:1px solid var(--accent);
-  box-shadow:5px 5px 0 rgba(242,239,228,.18);
-  transition:transform .15s steps(2,end),box-shadow .15s steps(2,end),background .15s}
-.btn:hover{transform:translate(3px,3px);box-shadow:2px 2px 0 rgba(242,239,228,.18)}
-.btn:active{transform:translate(5px,5px);box-shadow:0 0 0 rgba(0,0,0,0)}
-.link-more{display:inline-flex;align-items:center;padding:14px 22px;font-size:15px;color:var(--ink);
-  border:1px solid var(--line);background:transparent;
-  transition:background .15s steps(2,end),color .15s,border-color .15s}
-.link-more:hover{background:rgba(216,255,74,.09);border-color:var(--accent);color:var(--accent)}
-.status{margin-top:32px;display:flex;align-items:center;justify-content:center;gap:9px;
-  font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
-.status::after{content:"_";color:var(--accent);animation:blink 1.2s steps(1,end) infinite}
-.dot-live{width:6px;height:6px;background:var(--accent);border-radius:0;animation:blink 3.2s steps(1,end) infinite}
-.scroll-cue{position:absolute;left:50%;bottom:24px;z-index:2;transform:translateX(-50%);
-  display:flex;flex-direction:column;align-items:center;gap:9px;
-  font-family:var(--mono);font-size:9.5px;letter-spacing:.28em;text-transform:uppercase;color:var(--dim);
-  transition:color .2s}
-.scroll-cue:hover{color:var(--accent)}
-.scroll-cue span{display:block;width:1px;height:38px;transform-origin:50% 0;
-  background:var(--accent);animation:cue 2s steps(6,end) infinite}
-@keyframes cue{0%{transform:scaleY(0);opacity:0}40%{opacity:1}80%,100%{transform:scaleY(1);opacity:0}}
-@keyframes blink{50%{opacity:.18}}
-
-.hero .tag,.hero .name,.hero .lede,.hero .actions,.hero .status,.hero .scroll-cue{animation:rise .8s var(--ease) both}
-.hero .tag{animation-delay:.08s}
-.hero .name{animation-delay:.02s}
-.hero .lede{animation-delay:.18s}
-.hero .actions{animation-delay:.26s}
-.hero .status{animation-delay:.34s}
-.hero .scroll-cue{animation-delay:.46s}
-@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-
-/* ---------- бегущая строка ---------- */
-.ticker{overflow:hidden;border-block:1px solid var(--line);padding:16px 0;background:#0b0a08}
-.ticker-track{display:flex;width:max-content;animation:marquee 46s linear infinite}
-.ticker-group{display:flex;align-items:center;gap:26px;padding-right:26px}
-.ticker-group span{font-family:var(--serif);font-size:clamp(20px,3vw,38px);letter-spacing:-.01em;
-  text-transform:uppercase;color:var(--ink);white-space:nowrap;line-height:1}
-.ticker-group b{color:var(--accent);font-size:.55em;font-weight:400}
-.ticker:hover .ticker-track{animation-play-state:paused}
-@keyframes marquee{to{transform:translateX(-50%)}}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:clamp(24px,4vw,56px);align-items:end;
+  padding-top:clamp(52px,8vw,96px);padding-bottom:clamp(48px,7vw,80px)}
+.hero h1{font-family:var(--serif);font-weight:400;color:var(--ink);
+  font-size:clamp(40px,6.8vw,78px);line-height:1;letter-spacing:-.025em;max-width:16ch;text-wrap:balance}
+.lede{margin-top:24px;max-width:46ch;font-size:clamp(17px,1.7vw,19px);line-height:1.6}
+.lede a{border-bottom:1px solid var(--rule);transition:border-color .15s}
+.lede a:hover{border-color:var(--accent)}
+.actions{display:flex;align-items:center;flex-wrap:wrap;gap:22px;margin-top:32px}
+.btn{display:inline-block;padding:12px 22px;background:var(--ink);color:var(--paper);
+  font-size:15px;line-height:1.4;border-radius:2px;transition:background .15s}
+.btn:hover{background:var(--accent)}
+.hero-note{border-top:1px solid var(--ink);padding-top:12px;font-size:14.5px;line-height:1.6;color:var(--muted)}
+.hero-note a{color:var(--ink);border-bottom:1px solid var(--rule);transition:border-color .15s}
+.hero-note a:hover{border-color:var(--accent);color:var(--accent)}
 
 /* ---------- секции ---------- */
-section{position:relative;padding:clamp(82px,9vw,124px) 0;border-top:1px solid var(--line);
-  background:#0b0a08;
-  background-image:radial-gradient(rgba(242,239,228,.05) 1px,transparent 1px);
-  background-size:26px 26px}
-section.hero{background:transparent;background-image:none;border-top:0}
-.section-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.5fr);
-  gap:18px clamp(28px,4vw,56px);align-items:end;margin-bottom:clamp(32px,4vw,52px)}
-.kicker{grid-column:1/-1;justify-self:start;display:inline-block;padding:5px 9px;
-  background:var(--accent);color:#0b0a08;font-family:var(--mono);font-size:10px;
-  letter-spacing:.16em;text-transform:uppercase}
-h2{font-family:var(--serif);font-weight:400;font-size:clamp(34px,4.8vw,62px);line-height:1.02;
-  letter-spacing:-.015em;text-wrap:balance;transition:clip-path .8s steps(10,end) .1s}
-h2 em{font-style:normal;color:var(--accent)}
-.head-note{justify-self:end;max-width:34ch;font-size:14px;line-height:1.6;color:var(--muted);text-align:right}
+section{border-top:1px solid var(--rule)}
+.section{padding-top:clamp(52px,7vw,80px);padding-bottom:clamp(52px,7vw,80px)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px clamp(24px,4vw,56px);align-items:end}
+h2{font-family:var(--serif);font-weight:400;color:var(--ink);
+  font-size:clamp(29px,3.8vw,42px);line-height:1.1;letter-spacing:-.02em}
+.head-note{font-size:15px;line-height:1.6;color:var(--muted)}
 
-/* ---------- работы ---------- */
-.works-hint{display:inline-block;vertical-align:middle;margin-left:10px;font-family:var(--mono);
-  font-size:clamp(10px,1vw,12px);font-weight:400;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
-.works{display:grid;grid-template-columns:1.22fr 1fr;gap:24px}
-.work{position:relative;display:flex;flex-direction:column;border:1px solid var(--line);
-  background:var(--panel);box-shadow:8px 8px 0 #060605;
-  transition:transform .18s steps(2,end),border-color .18s,box-shadow .18s}
-.work:hover,.js .work.reveal.in:hover{border-color:var(--accent);
-  box-shadow:11px 11px 0 rgba(216,255,74,.22)}
-.work::before,.work::after{content:"";position:absolute;width:9px;height:9px;border:2px solid var(--accent);
-  opacity:0;pointer-events:none;z-index:5;transition:opacity .12s}
-.work::before{top:-2px;left:-2px;border-right:0;border-bottom:0}
-.work::after{bottom:-2px;right:-2px;border-left:0;border-top:0}
-.work:hover::before,.work:hover::after{opacity:1}
-.work-media{position:relative;margin:0;aspect-ratio:16/10;overflow:hidden;border-bottom:1px solid var(--line)}
-.work-media::before{content:"";position:absolute;z-index:3;inset:0 0 auto;height:30px;
-  background:#15140f;border-bottom:1px solid var(--line)}
-.work-media::after{content:"";position:absolute;z-index:4;top:12px;left:13px;width:7px;height:7px;
-  background:#ff6b57;box-shadow:12px 0 #ffcf5c,24px 0 #6fe08a}
-.work-media img{display:block;width:100%;height:100%;object-fit:cover;
-  transition:filter .3s,transform .4s steps(3,end)}
-.work:hover .work-media img{filter:contrast(1.06) saturate(1.04);transform:scale(1.02)}
-.work-meta{display:flex;justify-content:space-between;gap:10px;padding:16px 20px 0;
-  font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
-.work h3{padding:8px 20px 0;font-family:var(--serif);font-weight:400;
-  font-size:clamp(24px,2.3vw,30px);line-height:1.1;letter-spacing:-.01em}
-.work p{padding:9px 20px 0;max-width:52ch;color:var(--muted);font-size:14px;line-height:1.58}
-.work .go{display:flex;align-items:center;gap:9px;margin:18px 20px 18px;margin-top:auto;
-  padding-top:14px;border-top:1px solid var(--line-2);
-  font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
-.work .go i{font-style:normal;transition:transform .15s steps(2,end)}
-.work:hover .go i{transform:translateX(5px)}
+/* ---------- примеры ---------- */
+.works{display:grid;grid-template-columns:1fr 1fr;gap:clamp(22px,3vw,36px);margin-top:clamp(28px,4vw,44px)}
+.work-media{border:1px solid var(--rule);background:#fff}
+.work-media img{width:100%;aspect-ratio:16/10;object-fit:cover}
+.work-meta{margin-top:14px;font-size:13.5px;color:var(--muted)}
+.work h3{margin-top:4px;font-family:var(--serif);font-weight:400;font-size:24px;line-height:1.2;
+  color:var(--ink);transition:color .15s}
+.work p{margin-top:8px;font-size:15.5px;line-height:1.6;color:var(--muted)}
+.work .go{display:inline-block;margin-top:12px;font-size:15px;color:var(--ink);
+  border-bottom:1px solid var(--rule);transition:border-color .15s}
+.work:hover h3{color:var(--accent)}
+.work:hover .go{border-color:var(--accent)}
 
-/* ---------- услуги ---------- */
-.rows{border-top:1px solid var(--line)}
-.row{display:grid;grid-template-columns:70px minmax(0,1fr) minmax(0,.82fr);gap:clamp(18px,3vw,34px);
-  padding:28px 10px;border-bottom:1px solid var(--line);align-items:start;
-  transition:background .15s steps(2,end),padding-left .2s steps(2,end)}
-.row:hover{background:var(--accent);color:#0b0a08;padding-left:18px}
-.row .n{font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:var(--dim);padding-top:8px;
-  transition:color .15s}
-.row h3{font-family:var(--serif);font-weight:400;font-size:clamp(27px,3.2vw,42px);line-height:1.08;letter-spacing:-.01em}
-.row p{color:var(--muted);font-size:16px;line-height:1.6;align-self:center;transition:color .15s}
-.row .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
-.row .tags span{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);
-  padding:4px 8px;border:1px solid var(--line);transition:color .15s,border-color .15s}
-.row:hover .n,.row:hover p{color:#0b0a08}
-.row:hover .tags span{color:#0b0a08;border-color:rgba(11,10,8,.4)}
-.js .rows .row{opacity:0;transform:translateY(14px);transition:opacity .5s var(--ease),
-  transform .5s var(--ease),background .15s steps(2,end),padding-left .2s steps(2,end)}
-.js .rows.in .row{opacity:1;transform:none}
-.js .rows.in .row:nth-child(2){transition-delay:.07s}
-.js .rows.in .row:nth-child(3){transition-delay:.14s}
+/* ---------- что делаю ---------- */
+.rows{margin-top:clamp(26px,4vw,40px);border-top:1px solid var(--rule)}
+.row{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);gap:14px clamp(20px,4vw,56px);
+  padding:26px 0;border-bottom:1px solid var(--rule)}
+.row h3{font-family:var(--serif);font-weight:400;font-size:clamp(22px,2.4vw,28px);line-height:1.2;color:var(--ink)}
+.row p{font-size:16px;line-height:1.62}
+.row .stack{margin-top:8px;font-size:14px;color:var(--muted)}
 
 /* ---------- обо мне ---------- */
-.about{display:grid;grid-template-columns:1.04fr .96fr;gap:clamp(36px,6vw,80px);align-items:start}
-.about-id{display:flex;align-items:center;gap:18px;margin-bottom:24px}
-.avatar{width:96px;height:96px;object-fit:cover;object-position:50% 35%;
-  border:1px solid var(--line);filter:grayscale(1) contrast(1.08) brightness(.95);
-  box-shadow:6px 6px 0 var(--accent);
-  transition:filter .3s}
-.about-id:hover .avatar{filter:none}
-.about-id strong{display:block;font-family:var(--serif);font-weight:400;font-size:25px;line-height:1.1}
-.about-id span{display:block;margin-top:4px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;
-  text-transform:uppercase;color:var(--dim)}
-.about p{color:var(--muted);font-size:clamp(16.5px,1.55vw,18.5px);line-height:1.68}
+.about{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(32px,5vw,72px);align-items:start}
+.about-id{display:flex;align-items:center;gap:16px;margin-bottom:22px}
+.avatar{width:84px;height:84px;object-fit:cover;object-position:50% 35%;border-radius:2px}
+.about-id strong{display:block;font-family:var(--serif);font-weight:400;font-size:22px;line-height:1.2;color:var(--ink)}
+.about-id span{display:block;margin-top:2px;font-size:14px;color:var(--muted)}
+.about p{font-size:16.5px;line-height:1.7}
 .about p+p{margin-top:16px}
-.about p b{color:var(--ink);font-weight:500}
-.facts{border-top:1px solid var(--line)}
-.fact{display:flex;align-items:baseline;justify-content:space-between;gap:18px;padding:16px 6px;
-  border-bottom:1px solid var(--line);font-size:14.5px;transition:background .15s steps(2,end),padding-left .18s steps(2,end)}
-.fact:hover{background:rgba(216,255,74,.07);padding-left:12px}
-.fact span{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
-.fact strong{font-weight:400;color:var(--ink);text-align:right;transition:color .15s}
-.fact:hover strong{color:var(--accent)}
-.js .facts .fact{opacity:0;transform:translateY(10px);transition:opacity .45s var(--ease),
-  transform .45s var(--ease),background .15s steps(2,end),padding-left .18s steps(2,end)}
-.js .facts.in .fact{opacity:1;transform:none}
-.js .facts.in .fact:nth-child(2){transition-delay:.05s}
-.js .facts.in .fact:nth-child(3){transition-delay:.1s}
-.js .facts.in .fact:nth-child(4){transition-delay:.15s}
-.js .facts.in .fact:nth-child(5){transition-delay:.2s}
+.about p b{font-weight:600;color:var(--ink)}
+.facts{display:grid;grid-template-columns:1fr;border-top:1px solid var(--rule)}
+.fact{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;padding:13px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.fact dt{color:var(--muted);font-size:14px}
+.fact dd{margin:0;color:var(--ink)}
 
 /* ---------- контакты ---------- */
-.contacts{display:grid;grid-template-columns:1fr;border-top:1px solid var(--line);counter-reset:contact}
-.contact{display:grid;grid-template-columns:34px auto minmax(0,1fr) auto;align-items:center;
-  gap:clamp(10px,2vw,22px);padding:24px 8px;border-bottom:1px solid var(--line);
-  transition:background .15s steps(2,end),padding-left .2s steps(2,end)}
-.contact::before{counter-increment:contact;content:"0" counter(contact);
-  font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--dim);transition:color .15s}
-.contact::after{content:"↗";font-family:var(--sans);font-size:22px;color:var(--dim);
-  transition:color .15s,transform .15s steps(2,end)}
-.contact:hover{background:var(--accent);padding-left:16px;color:#0b0a08}
-.contact:hover::before,.contact:hover::after,.contact:hover small{color:#0b0a08}
-.contact:hover strong{color:#0b0a08}
-.contact:hover::after{transform:translate(3px,-3px)}
-.contact strong{font-weight:400;font-family:var(--serif);font-size:clamp(25px,3.4vw,40px);line-height:1.1;
-  letter-spacing:-.01em;transition:color .15s}
-.contact small{font-family:var(--mono);font-size:12px;letter-spacing:.05em;color:var(--dim);
-  white-space:nowrap;justify-self:start;transition:color .15s}
-.copy{display:inline-flex;align-items:center;gap:8px;margin-top:26px;padding:9px 14px;cursor:pointer;
-  background:transparent;border:1px solid var(--line);
-  font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);
-  transition:background .15s steps(2,end),color .15s,border-color .15s}
-.copy:hover{background:var(--accent);border-color:var(--accent);color:#0b0a08}
-.js .contacts .contact{opacity:0;transform:translateY(12px);transition:opacity .45s var(--ease),
-  transform .45s var(--ease),background .15s steps(2,end),padding-left .2s steps(2,end)}
-.js .contacts.in .contact{opacity:1;transform:none}
-.js .contacts.in .contact:nth-child(2){transition-delay:.06s}
-.js .contacts.in .contact:nth-child(3){transition-delay:.12s}
+.contacts{margin-top:clamp(26px,4vw,40px);border-top:1px solid var(--rule)}
+.contact{display:flex;align-items:baseline;justify-content:space-between;gap:16px;
+  padding:22px 0;border-bottom:1px solid var(--rule)}
+.contact strong{font-family:var(--serif);font-weight:400;font-size:clamp(23px,3.2vw,32px);line-height:1.2;
+  color:var(--ink);transition:color .15s}
+.contact small{font-size:14.5px;color:var(--muted);white-space:nowrap;transition:color .15s}
+.contact:hover strong,.contact:hover small{color:var(--accent)}
+.copy{margin-top:22px;padding:0 0 2px;background:none;border:0;border-bottom:1px solid var(--rule);
+  font:inherit;font-size:14.5px;color:var(--muted);cursor:pointer;
+  transition:color .15s,border-color .15s}
+.copy:hover{color:var(--accent);border-color:var(--accent)}
 
 /* ---------- подвал ---------- */
-footer{padding:clamp(30px,4vw,48px) 0 30px;background:var(--accent);color:#0b0a08;
-  border-top:1px solid var(--accent)}
-.foot-mark{font-family:var(--serif);font-weight:400;font-size:clamp(96px,24vw,260px);line-height:.78;
-  letter-spacing:-.04em;margin-bottom:22px;user-select:none;pointer-events:none;color:#0b0a08}
-.foot-mark span{color:#0b0a08}
-.foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
-  padding-top:18px;border-top:1px solid rgba(11,10,8,.3);
-  font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:rgba(11,10,8,.72)}
+footer{border-top:1px solid var(--rule)}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;
+  padding-top:24px;padding-bottom:40px;font-size:14px;color:var(--muted)}
+.foot a{border-bottom:1px solid var(--rule);transition:border-color .15s,color .15s}
+.foot a:hover{color:var(--ink);border-color:var(--ink)}
 
-.reveal{transition:opacity .5s var(--ease),transform .5s var(--ease)}
-.js .reveal{opacity:0;transform:translateY(18px)}
-.js .reveal.in{opacity:1;transform:none}
-.js .reveal h2{clip-path:inset(0 100% 0 0)}
-.js .reveal.in h2{clip-path:inset(0 0 0 0)}
-.js .work:nth-child(2){transition-delay:.08s}
-
-@media (max-width:960px){
-  .bar{grid-template-columns:1fr auto}
-  nav{display:none}
-  .works{grid-template-columns:1fr}
+@media (max-width:820px){
+  .hero{grid-template-columns:1fr;align-items:start}
+  .hero-note{max-width:44ch;margin-top:8px}
+  .head{grid-template-columns:1fr}
+  .works{gap:28px}
   .about{grid-template-columns:1fr}
-  .section-head{grid-template-columns:1fr}
-  .head-note{justify-self:start;text-align:left;max-width:46ch}
-  .row{grid-template-columns:44px 1fr}
-  .row p{grid-column:2}
-  .contact{grid-template-columns:28px 1fr auto}
-  .contact small{grid-column:2;grid-row:2}
-  .contact::after{grid-column:3;grid-row:1/3}
+  .row{grid-template-columns:1fr;padding:22px 0}
 }
-@media (max-width:560px){
+@media (max-width:600px){
   body{font-size:16.5px}
-  .hero{padding-top:112px;padding-bottom:84px}
-  h1.name{letter-spacing:-.04em}
-  .top-link{font-size:10px;padding:7px 11px}
-  .work-meta,.work h3,.work p,.work .go{margin-left:0}
-  .foot{padding-top:16px}
-}
-@media (prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto}
-  *,*::before,*::after{animation:none!important;transition-duration:.01ms!important}
-  .js .reveal{opacity:1;transform:none}
-  .name .l{animation:levitate 11s ease-in-out infinite!important}
+  .works{grid-template-columns:1fr}
+  .bar{padding-top:18px;padding-bottom:18px}
+  nav{display:none}
+  .avatar{width:72px;height:72px}
+  .contact{flex-direction:column;align-items:flex-start;gap:2px;padding:18px 0}
+  .fact{grid-template-columns:94px minmax(0,1fr)}
 }
 </style>
-<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
 
-<canvas id="bg" aria-hidden="true"></canvas>
-<div class="grain" aria-hidden="true"></div>
-<div class="progress" aria-hidden="true"><i></i></div>
-
-<header id="top">
+<header>
   <div class="wrap bar">
-    <a class="logo" href="#hero"><i aria-hidden="true"></i>milt</a>
+    <a class="logo" href="#top">milt</a>
     <nav aria-label="Навигация">
       <a href="#works">Примеры</a>
       <a href="#services">Что делаю</a>
       <a href="#about">Обо мне</a>
       <a href="#contacts">Контакты</a>
     </nav>
-    <a class="top-link" href="https://t.me/t1kga" target="_blank" rel="noopener noreferrer">Telegram</a>
   </div>
 </header>
 
-<nav class="rail" aria-label="Разделы страницы">
-  <a href="#works"><b>01</b><span>Примеры</span></a>
-  <a href="#services"><b>02</b><span>Что делаю</span></a>
-  <a href="#about"><b>03</b><span>Обо мне</span></a>
-  <a href="#contacts"><b>04</b><span>Контакты</span></a>
-</nav>
-
-<main>
-  <section class="hero" id="hero">
-    <div class="wrap">
-      <p class="mono tag">портфолио / 2026</p>
-      <h1 class="name" aria-label="milt.">
-        <span class="name-inner" aria-hidden="true"><span class="l" style="--i:0">m</span><span class="l" style="--i:1">i</span><span class="l" style="--i:2">l</span><span class="l" style="--i:3">t</span><span class="l dot" style="--i:4">.</span></span>
-      </h1>
-      <p class="lede">Сайты, боты и 3D — <b>от макета до деплоя</b>.</p>
+<main id="top">
+  <div class="wrap hero">
+    <div>
+      <h1>Сайты и Telegram-боты, которые работают</h1>
+      <p class="lede">Меня зовут milt. Делаю лендинги, сайты и боты на Python: структура, вёрстка, анимации, оплата и админка — от макета до деплоя. Код пишу сам, без конструкторов.</p>
       <div class="actions">
-        <a class="btn" href="https://t.me/t1kga" target="_blank" rel="noopener noreferrer">Написать</a>
-        <a class="link-more" href="#services">Что я умею</a>
-      </div>
-      <p class="status"><span class="dot-live" aria-hidden="true"></span>Сейчас беру заказы</p>
-    </div>
-    <a class="scroll-cue" href="#works"><span aria-hidden="true"></span>листай</a>
-  </section>
-
-  <div class="ticker" aria-hidden="true">
-    <div class="ticker-track">
-      <div class="ticker-group">
-        <span>сайты</span><b>✦</b><span>telegram-боты</span><b>✦</b><span>3d и motion</span><b>✦</b><span>html / css / js</span><b>✦</b><span>python · aiogram</span><b>✦</b>
-      </div>
-      <div class="ticker-group">
-        <span>сайты</span><b>✦</b><span>telegram-боты</span><b>✦</b><span>3d и motion</span><b>✦</b><span>html / css / js</span><b>✦</b><span>python · aiogram</span><b>✦</b>
+        <a class="btn" href="https://t.me/t1kga" target="_blank" rel="noopener noreferrer">Написать в Telegram</a>
+        <a href="#works">Смотреть примеры</a>
       </div>
     </div>
+    <aside class="hero-note">
+      Беру новые проекты. Пишите в <a href="https://t.me/t1kga" target="_blank" rel="noopener noreferrer">Telegram</a> — отвечаю в тот же день.
+    </aside>
   </div>
 
   <section id="works">
-    <div class="wrap">
-      <div class="section-head reveal">
-        <p class="mono kicker">01 — Примеры</p>
-        <h2>Примеры работ <span class="works-hint">(кликабельно)</span></h2>
-        <p class="head-note">Два концепта под разные задачи: интерфейс подбора и сайт с характером. Открываются целиком.</p>
+    <div class="wrap section">
+      <div class="head">
+        <h2>Примеры</h2>
+        <p class="head-note">Два концепта: интерфейс подбора автомобиля и сайт кофейни. Открываются целиком — можно потыкать.</p>
       </div>
       <div class="works">
-        <a class="work reveal" href="demos/auto.html">
+        <a class="work" href="demos/auto.html">
           <figure class="work-media">
             <img src="works/auto.jpg" alt="Подбор авто: экран с автомобилем и квизом" width="1440" height="900" loading="lazy">
           </figure>
-          <div class="work-meta"><span>01 / Product UI</span><span>2026</span></div>
+          <p class="work-meta">Интерфейс · 2026</p>
           <h3>Подбор авто</h3>
-          <p>Квиз из четырёх шагов, подборка с совпадением, ценами и платежом в месяц. Логика и состояние — на клиенте.</p>
-          <span class="go">Открыть проект <i>→</i></span>
+          <p>Квиз из четырёх шагов и подборка автомобилей с ценами и платежом в месяц. Логика и состояние — на клиенте.</p>
+          <span class="go">Открыть проект</span>
         </a>
-        <a class="work reveal" href="demos/spot.html">
+        <a class="work" href="demos/spot.html">
           <figure class="work-media">
             <img src="works/spot.jpg" alt="volna spot: сайт кофейни с крупной типографикой" width="1440" height="900" loading="lazy">
           </figure>
-          <div class="work-meta"><span>02 / Editorial</span><span>2026</span></div>
+          <p class="work-meta">Сайт · 2026</p>
           <h3>volna spot</h3>
-          <p>Сайт кофейни-винотеки: крупный шрифт, живая галерея, меню и настроение. Вся графика нарисована кодом.</p>
-          <span class="go">Открыть проект <i>→</i></span>
+          <p>Сайт кофейни-винотеки: крупная типографика, галерея, меню. Вся графика нарисована кодом.</p>
+          <span class="go">Открыть проект</span>
         </a>
       </div>
     </div>
   </section>
 
   <section id="services">
-    <div class="wrap">
-      <div class="section-head reveal">
-        <p class="mono kicker">02 — Что делаю</p>
-        <h2>Что <em>делаю</em></h2>
-        <p class="head-note">Три вещи, в которых разбираюсь до деталей. Без «полного цикла» и прочих слов.</p>
+    <div class="wrap section">
+      <div class="head">
+        <h2>Что делаю</h2>
+        <p class="head-note">Три направления. Если задача не в них — скажу сразу, а не через месяц.</p>
       </div>
-      <ol class="rows reveal">
-        <li class="row">
-          <span class="n">01</span>
+      <div class="rows">
+        <div class="row">
+          <h3>Сайты</h3>
           <div>
-            <h3>Сайты</h3>
-            <div class="tags"><span>html</span><span>css</span><span>javascript</span></div>
+            <p>Лендинги и портфолио: структура, вёрстка с нуля, адаптив под телефон, анимации. Быстро, без конструкторов.</p>
+            <p class="stack">HTML, CSS, JavaScript</p>
           </div>
-          <p>Лендинги и портфолио: структура, вёрстка с нуля, адаптив, анимации. Быстро и без конструкторов.</p>
-        </li>
-        <li class="row">
-          <span class="n">02</span>
+        </div>
+        <div class="row">
+          <h3>Telegram-боты</h3>
           <div>
-            <h3>Telegram-боты</h3>
-            <div class="tags"><span>python</span><span>aiogram</span><span>api</span></div>
+            <p>Заявки, оплата, уведомления, админка. Подключаю внешние сервисы и базу данных.</p>
+            <p class="stack">Python, aiogram, API</p>
           </div>
-          <p>Заявки, оплата, уведомления, админка. Подключаю внешние сервисы и базу.</p>
-        </li>
-        <li class="row">
-          <span class="n">03</span>
+        </div>
+        <div class="row">
+          <h3>3D и анимация</h3>
           <div>
-            <h3>3D и motion</h3>
-            <div class="tags"><span>three.js</span><span>webgl</span></div>
+            <p>Сцены и анимации интерфейса, которые держат 60 fps на телефоне.</p>
+            <p class="stack">Three.js, WebGL</p>
           </div>
-          <p>Сцены и анимации интерфейса, которые держат 60 fps на телефоне.</p>
-        </li>
-      </ol>
+        </div>
+      </div>
     </div>
   </section>
 
   <section id="about">
-    <div class="wrap about">
-      <div class="reveal">
+    <div class="wrap section about">
+      <div>
         <div class="about-id">
-          <img class="avatar" src="avatar.jpg" alt="milt" width="92" height="92" loading="lazy">
-          <div><strong>milt</strong><span>лендинги · код · боты</span></div>
+          <img class="avatar" src="avatar.jpg" alt="milt" width="84" height="84" loading="lazy">
+          <div><strong>milt</strong><span>сайты · код · боты</span></div>
         </div>
-        <p class="mono kicker">03 — Обо мне</p>
-        <h2>Обо мне</h2>
-        <p style="margin-top:26px">Меня зовут <b>milt</b>. Делаю лендинги и сайты: структура, вёрстка, анимации и логика — от макета до деплоя. Код пишу сам, без конструкторов.</p>
-        <p>Второе направление — Telegram-боты на Python: заявки, оплата, уведомления и админка. Если проекту нужен бот, добавлю его к сайту.</p>
-        <p>Работаю один, без прослойки из менеджеров: обсудили — сделал. Если что-то не умею, говорю сразу, а не через месяц.</p>
+        <p>Начинал с лендингов, сейчас чаще делаю сайт вместе с ботом: заявки приходят в Telegram, админка — тоже там. Весь код пишу сам.</p>
+        <p>Работаю один, без прослойки из менеджеров: обсудили задачу — сделал. Если чего-то не умею, говорю сразу.</p>
       </div>
-      <div class="facts reveal">
-        <div class="fact"><span>Основа</span><strong>Лендинги и сайты</strong></div>
-        <div class="fact"><span>Код</span><strong>HTML / CSS / JavaScript</strong></div>
-        <div class="fact"><span>Боты</span><strong>Python, aiogram</strong></div>
-        <div class="fact"><span>3D</span><strong>Three.js, WebGL</strong></div>
-        <div class="fact"><span>Формат</span><strong>Удалённо, по проекту</strong></div>
-      </div>
+      <dl class="facts">
+        <div class="fact"><dt>Основа</dt><dd>Лендинги и сайты</dd></div>
+        <div class="fact"><dt>Код</dt><dd>HTML / CSS / JavaScript</dd></div>
+        <div class="fact"><dt>Боты</dt><dd>Python, aiogram</dd></div>
+        <div class="fact"><dt>3D</dt><dd>Three.js, WebGL</dd></div>
+        <div class="fact"><dt>Формат</dt><dd>Удалённо, по проекту</dd></div>
+      </dl>
     </div>
   </section>
 
   <section id="contacts">
-    <div class="wrap">
-      <div class="section-head reveal">
-        <p class="mono kicker">04 — Контакты</p>
+    <div class="wrap section">
+      <div class="head">
         <h2>Контакты</h2>
-        <p class="head-note">Пиши в телеграм — отвечаю в тот же день.</p>
+        <p class="head-note">Удобнее всего в Telegram. Отвечаю в тот же день.</p>
       </div>
-      <div class="contacts reveal">
+      <div class="contacts">
         <a class="contact" href="https://t.me/t1kga" target="_blank" rel="noopener noreferrer">
           <strong>Telegram</strong><small>@t1kga</small>
         </a>
@@ -495,328 +266,31 @@ footer{padding:clamp(30px,4vw,48px) 0 30px;background:var(--accent);color:#0b0a0
           <strong>FunPay</strong><small>профиль продавца</small>
         </a>
       </div>
-      <button class="copy" id="copy" type="button">скопировать @t1kga</button>
+      <button class="copy" id="copy" type="button">Скопировать @t1kga</button>
     </div>
   </section>
 </main>
 
 <footer>
-  <div class="wrap">
-    <div class="foot-mark" aria-hidden="true">milt<span>.</span></div>
-    <div class="foot">
-      <span>© <span id="year">2026</span> milt</span>
-      <span>сделано руками, не шаблоном</span>
-    </div>
+  <div class="wrap foot">
+    <span>© <span id="year">2026</span> milt</span>
+    <span><a href="https://t.me/t1kga" target="_blank" rel="noopener noreferrer">Telegram</a></span>
   </div>
 </footer>
 
-<script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}
-</script>
-
-<script type="module">
-import * as THREE from 'three';
-
-const canvas = document.getElementById('bg');
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-let renderer, scene, camera, points, globe, knot2, lamp, clock;
-let pointer = { x: 0, y: 0 }, target = { x: 0, y: 0 }, scroll = 0;
-
-try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.setSize(innerWidth, innerHeight);
-
-  scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x0d0c0a, 0.05);
-
-  camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 100);
-  camera.position.set(0, 0, 8);
-
-  const COUNT = 1400;
-  const positions = new Float32Array(COUNT * 3);
-  for (let i = 0; i < COUNT; i++) {
-    const r = 3 + Math.random() * 5;
-    const th = Math.random() * Math.PI * 2;
-    const ph = Math.acos(2 * Math.random() - 1);
-    positions[i * 3] = r * Math.sin(ph) * Math.cos(th);
-    positions[i * 3 + 1] = r * Math.sin(ph) * Math.sin(th) * 0.6;
-    positions[i * 3 + 2] = r * Math.cos(ph) - 2;
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-
-  /* круглая точка вместо квадрата */
-  const dotCanvas = document.createElement('canvas');
-  dotCanvas.width = dotCanvas.height = 64;
-  const dc = dotCanvas.getContext('2d');
-  const dgr = dc.createRadialGradient(32, 32, 0, 32, 32, 32);
-  dgr.addColorStop(0, 'rgba(255,255,255,1)');
-  dgr.addColorStop(0.5, 'rgba(255,255,255,.55)');
-  dgr.addColorStop(1, 'rgba(255,255,255,0)');
-  dc.fillStyle = dgr;
-  dc.fillRect(0, 0, 64, 64);
-
-  points = new THREE.Points(geo, new THREE.PointsMaterial({
-    size: 0.035, map: new THREE.CanvasTexture(dotCanvas), color: 0xf5f2e9,
-    transparent: true, opacity: 0.5, depthWrite: false, sizeAttenuation: true
-  }));
-  scene.add(points);
-
-  /* воксельный шар — вращается в фоне */
-  globe = new THREE.Group();
-  {
-    const GB = 0.3, GR = 1.6;
-    const gGeo = new THREE.BoxGeometry(GB, GB, GB);
-    const gSolidMat = new THREE.MeshBasicMaterial({ color: 0x1a1814 });
-    const gWireMat = new THREE.MeshBasicMaterial({ color: 0xd8ff4a, wireframe: true, transparent: true, opacity: 0.22 });
-    const cells = [];
-    const lim = Math.ceil(GR / GB) + 1;
-    for (let x = -lim; x <= lim; x++)
-      for (let y = -lim; y <= lim; y++)
-        for (let z = -lim; z <= lim; z++) {
-          const d = Math.sqrt(x * x + y * y + z * z) * GB;
-          if (Math.abs(d - GR) < GB * 0.6) cells.push([x, y, z]);
-        }
-    const gSolid = new THREE.InstancedMesh(gGeo, gSolidMat, cells.length);
-    const gWire = new THREE.InstancedMesh(gGeo, gWireMat, cells.length);
-    const gm = new THREE.Matrix4();
-    cells.forEach((c, i) => {
-      gm.makeTranslation(c[0] * GB, c[1] * GB, c[2] * GB);
-      gSolid.setMatrixAt(i, gm);
-      gWire.setMatrixAt(i, gm);
-    });
-    gSolid.instanceMatrix.needsUpdate = true;
-    gWire.instanceMatrix.needsUpdate = true;
-    globe.add(gSolid, gWire);
-  }
-  globe.position.set(3.9, 1.5, -3.6);
-  scene.add(globe);
-
-  knot2 = new THREE.LineSegments(
-    new THREE.WireframeGeometry(new THREE.TorusKnotGeometry(0.75, 0.22, 56, 8)),
-    new THREE.LineBasicMaterial({ color: 0xa8a293, transparent: true, opacity: 0.22 })
-  );
-  knot2.position.set(-6.4, -3.9, -2.8);
-  scene.add(knot2);
-
-  /* воксельный остров */
-  const voxel = new THREE.Group();
-  const S = 18, STEP = 0.42;
-  const boxGeo = new THREE.BoxGeometry(STEP, STEP, STEP);
-  const solidMat = new THREE.MeshBasicMaterial({ color: 0x191813 });
-  const wireMat = new THREE.MeshBasicMaterial({ color: 0xd8ff4a, wireframe: true, transparent: true, opacity: 0.16 });
-
-  const heightAt = (x, z) => Math.max(1, Math.round(
-    2 + (Math.sin(x * 0.55) * Math.cos(z * 0.45)
-       + Math.sin((x * 0.31 + z * 0.27) * 1.7) * 0.6
-       + Math.cos(x * 0.9 - z * 0.7) * 0.25) * 2.4
-  ));
-
-  const grid = [];
-  let total = 0;
-  for (let x = 0; x < S; x++) for (let z = 0; z < S; z++) {
-    const h = heightAt(x, z);
-    grid.push(h);
-    total += h;
-  }
-
-  const solid = new THREE.InstancedMesh(boxGeo, solidMat, total);
-  const wire = new THREE.InstancedMesh(boxGeo, wireMat, total);
-  const mtx = new THREE.Matrix4();
-  const tint = new THREE.Color();
-  let k = 0;
-  for (let x = 0; x < S; x++) for (let z = 0; z < S; z++) {
-    const h = grid[x * S + z];
-    for (let y = 0; y < h; y++) {
-      mtx.makeTranslation((x - S / 2) * STEP, y * STEP - 1.1, (z - S / 2) * STEP);
-      solid.setMatrixAt(k, mtx);
-      wire.setMatrixAt(k, mtx);
-      if (y === h - 1 && Math.random() < 0.07) solid.setColorAt(k, tint.setHex(0x3f4520));
-      k++;
-    }
-  }
-  solid.instanceMatrix.needsUpdate = true;
-  wire.instanceMatrix.needsUpdate = true;
-  voxel.add(solid, wire);
-  let voxelBaseY = -3.6;
-  let globeBaseX = 3.9;
-  const placeVoxel = () => {
-    const narrow = innerWidth < 900;
-    voxel.position.z = narrow ? -16 : -7.2;
-    voxelBaseY = narrow ? -6.1 : -3.6;
-    voxel.scale.setScalar(narrow ? 0.72 : 1);
-    globeBaseX = narrow ? 2.4 : 3.9;
-    globe.position.x = globeBaseX;
-    globe.scale.setScalar(narrow ? 0.62 : 1);
-    globe.position.z = narrow ? -5.5 : -3.6;
-  };
-  placeVoxel();
-  voxel.rotation.set(-0.68, 0.6, 0);
-  scene.add(voxel);
-
-  /* лампочка в сцене */
-  const lampCanvas = document.createElement('canvas');
-  lampCanvas.width = lampCanvas.height = 128;
-  const lc = lampCanvas.getContext('2d');
-  const grd = lc.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grd.addColorStop(0, 'rgba(255,252,235,1)');
-  grd.addColorStop(0.22, 'rgba(216,255,74,.4)');
-  grd.addColorStop(1, 'rgba(216,255,74,0)');
-  lc.fillStyle = grd;
-  lc.fillRect(0, 0, 128, 128);
-
-  lamp = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: new THREE.CanvasTexture(lampCanvas),
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    transparent: true,
-    opacity: 0.4
-  }));
-  lamp.scale.set(2.6, 2.6, 1);
-  lamp.position.set(0, 0, 1.4);
-  scene.add(lamp);
-
-  clock = new THREE.Clock();
-
-  const tick = () => {
-    const t = clock.getElapsedTime();
-    target.x += (pointer.x - target.x) * 0.05;
-    target.y += (pointer.y - target.y) * 0.05;
-
-    camera.position.x = target.x * 0.9;
-    camera.position.y = -target.y * 0.6 + scroll * 1.4;
-    camera.position.z = 8 - scroll * 0.45;
-    camera.lookAt(0, 0, 0);
-
-    points.rotation.y = t * 0.04 + target.x * 0.22;
-    points.rotation.x = scroll * 0.5;
-    points.material.opacity = 0.4 + Math.sin(t * 1.2) * 0.08;
-
-    globe.rotation.y = t * 0.34;
-    globe.rotation.x = t * 0.17;
-    globe.position.x = globeBaseX + scroll * 1.2;
-    globe.position.y = 1.5 + Math.sin(t * 0.6) * 0.25;
-
-    knot2.rotation.y = -t * 0.28;
-    knot2.rotation.z = t * 0.1;
-    knot2.position.x = -6.4 + Math.cos(t * 0.5) * 0.3;
-    knot2.position.y = -3.9 + Math.sin(t * 0.4) * 0.2 + scroll * 0.7;
-
-    voxel.rotation.x = -0.68 + scroll * 0.07;
-    voxel.rotation.y = 0.5 + t * 0.045 + scroll * 0.12;
-    voxel.position.y = voxelBaseY + Math.sin(t * 0.35) * 0.12;
-
-    lamp.position.x = target.x * 4.4;
-    lamp.position.y = -target.y * 2.6 + 0.3;
-    lamp.material.opacity = 0.34 + Math.sin(t * 2.1) * 0.08;
-
-    renderer.render(scene, camera);
-    if (!reduced) requestAnimationFrame(tick);
-  };
-
-  addEventListener('pointermove', e => {
-    pointer.x = (e.clientX / innerWidth - 0.5) * 2;
-    pointer.y = (e.clientY / innerHeight - 0.5) * 2;
-  }, { passive: true });
-
-  addEventListener('resize', () => {
-    placeVoxel();
-    camera.aspect = innerWidth / innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(innerWidth, innerHeight);
-    if (reduced) renderer.render(scene, camera);
-  });
-
-  addEventListener('scroll', () => {
-    scroll = Math.min(1, scrollY / innerHeight);
-  }, { passive: true });
-
-  tick();
-} catch (e) {
-  canvas.style.display = 'none';
-}
-</script>
-
 <script>
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.getElementById('year').textContent = new Date().getFullYear();
 
-/* 3d-наклон имени за курсором */
-const nameInner = document.querySelector('.name-inner');
-if (nameInner && !reduced) {
-  let rx = 0, ry = 0, trx = 0, tryy = 0;
-  addEventListener('pointermove', e => {
-    tryy = (e.clientX / innerWidth - 0.5) * 16;
-    trx = -(e.clientY / innerHeight - 0.5) * 11;
-  }, { passive: true });
-  (function tilt() {
-    rx += (trx - rx) * 0.07;
-    ry += (tryy - ry) * 0.07;
-    const s = Math.min(1, scrollY / innerHeight);
-    nameInner.style.transform =
-      `rotateX(${(4 + rx - s * 6).toFixed(2)}deg) rotateY(${(-8 + ry + s * 4).toFixed(2)}deg)`;
-    requestAnimationFrame(tilt);
-  })();
-}
-
-/* шапка, прогресс, активный раздел */
-const header = document.getElementById('top');
-const progressBar = document.querySelector('.progress i');
-const railLinks = [...document.querySelectorAll('.rail a')];
-const navLinks = [...document.querySelectorAll('header nav a')];
-const secEls = railLinks.map(a => document.querySelector(a.getAttribute('href')));
-const setActive = () => {
-  let active = -1;
-  secEls.forEach((s, i) => { if (s && s.getBoundingClientRect().top <= innerHeight * 0.35) active = i; });
-  railLinks.forEach((a, i) => a.classList.toggle('active', i === active));
-  navLinks.forEach(a => a.classList.toggle('active', !!secEls[active] && a.getAttribute('href') === '#' + secEls[active].id));
-};
-addEventListener('scroll', () => {
-  header.classList.toggle('scrolled', scrollY > 20);
-  if (progressBar) {
-    const max = document.documentElement.scrollHeight - innerHeight;
-    progressBar.style.transform = `scaleX(${max > 0 ? Math.min(scrollY / max, 1) : 0})`;
-  }
-  setActive();
-}, { passive: true });
-setActive();
-
-/* появление блоков */
-if ('IntersectionObserver' in window) {
-  const io = new IntersectionObserver(entries => {
-    entries.forEach(en => {
-      if (!en.isIntersecting) return;
-      en.target.classList.add('in');
-      io.unobserve(en.target);
-    });
-  }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
-} else {
-  document.querySelectorAll('.reveal').forEach(el => el.classList.add('in'));
-}
-
-/* копирование телеграма */
 document.getElementById('copy').addEventListener('click', async e => {
   const btn = e.currentTarget;
   try {
     await navigator.clipboard.writeText('@t1kga');
-    btn.textContent = 'скопировано: @t1kga';
-    setTimeout(() => btn.textContent = 'скопировать @t1kga', 2000);
+    btn.textContent = 'Скопировано: @t1kga';
+    setTimeout(() => btn.textContent = 'Скопировать @t1kga', 2000);
   } catch {
     btn.textContent = '@t1kga';
   }
 });
-
-document.getElementById('year').textContent = new Date().getFullYear();
 </script>
 </body>
 </html>
-
-
-
-
-
-
-
-
