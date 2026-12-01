@@ -5,8 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Трекинг — тренировка с сенсой GTA</title>
 <style>
-  html,body{margin:0;height:100%;background:#0b0d10;color:#e8eaed;font:14px/1.5 ui-monospace,Consolas,monospace;overflow:hidden}
-  #cv{display:block;cursor:none}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b0d10;color:#e8eaed;font:14px/1.5 ui-monospace,Consolas,monospace}
+  canvas{display:block}
+  #xh{position:fixed;left:50%;top:50%;translate:-50% -50%;pointer-events:none}
+  #xh line{stroke:#f2f5f8;stroke-width:2}
+  #xh.on line{stroke:#ff6b60}
+  #hud{position:fixed;left:18px;top:14px;pointer-events:none;font-size:15px;font-weight:600;line-height:1.5}
+  #hud span{display:block;color:#7c8794;font-size:13px;font-weight:400}
   #panel{position:fixed;inset:0;display:grid;place-items:center;background:#0b0d10ee}
   #panel.hide{display:none}
   .card{width:min(520px,92vw);background:#12161b;border:1px solid #262d36;border-radius:10px;padding:20px 22px}
@@ -22,7 +27,13 @@
 </style>
 </head>
 <body>
-<canvas id="cv"></canvas>
+<svg id="xh" width="26" height="26">
+  <line x1="13" y1="2" x2="13" y2="8"/>
+  <line x1="13" y1="18" x2="13" y2="24"/>
+  <line x1="2" y1="13" x2="8" y2="13"/>
+  <line x1="18" y1="13" x2="24" y2="13"/>
+</svg>
+<div id="hud"><b id="hTime">60.0</b><span id="hScore">0 очков</span><span id="hPct"></span></div>
 <div id="panel">
   <div class="card">
     <h1 id="title">Трекинг · GTA V sens</h1>
@@ -34,42 +45,47 @@
     </div>
     <label>DPI мыши <input id="dpi" type="number" step="100"></label>
     <label>см / 360° в GTA <input id="cm360" type="number" step="0.5"></label>
-    <label>FOV в GTA <input id="fov" type="number" step="5"></label>
-    <label>скорость цели <input id="speed" type="range" step="20"></label>
-    <label>размер цели <input id="size" type="range" step="2"></label>
+    <label>FOV <input id="fov" type="number" step="5"></label>
+    <label>скорость цели <input id="speed" type="range" step="0.2"></label>
     <label>целей <input id="bots" type="range" step="1"></label>
     <p class="hint" id="sensline"></p>
-    <p class="hint">Замер сенсы: в GTA поставь мышь у края коврика, сделай полный оборот на 360° и измерь, сколько см мышь проехала. Это и есть «см / 360°». Зажать ЛКМ — стрельба, Esc — пауза.</p>
+    <p class="hint">Замер сенсы: в GTA поставь мышь у края коврика, сделай полный оборот на 360° и измерь, сколько см мышь проехала. Тут сенса считается 1:1 — полный оборот мышью = полный оборот камеры. ЛКМ — огонь, Esc — пауза.</p>
     <button id="go">Играть 60 сек</button>
   </div>
 </div>
-<script>
-const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), $ = id => document.getElementById(id);
-const DEFAULTS = { dpi: 800, cm360: 30, fov: 90, speed: 320, size: 34, bots: 2, best: 0 };
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+const $ = id => document.getElementById(id);
+const DEFAULTS = { dpi: 800, cm360: 30, fov: 70, speed: 3.2, bots: 2, best: 0 };
 
 // --- pure ---
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const rand = (a, b) => a + Math.random() * (b - a);
-// pxPerCount: сколько px ходит прицел за один отсчёт мыши при 360° = ширина экрана * 360/fov
-const pxPerCount = (w, c) => (w * 360 / c.fov) / (c.cm360 / 2.54 * c.dpi);
+const countsPer360 = c => c.cm360 / 2.54 * c.dpi;
+const degPerCount = c => 360 / countsPer360(c);
 const gain = (d, r, dt) => d >= r ? 0 : (1 - d / r) * 100 * dt;
-function bounce(b, w, h) {
-  if (b.x < b.r) { b.x = b.r; b.a = Math.PI - b.a; }
-  if (b.x > w - b.r) { b.x = w - b.r; b.a = Math.PI - b.a; }
-  if (b.y < b.r) { b.y = b.r; b.a = -b.a; }
-  if (b.y > h - b.r) { b.y = h - b.r; b.a = -b.a; }
-}
+// радиус сферы r метров на дистанции dist в пикселях при вертикальном FOV
+const screenRadius = (h, r, dist, fovDeg) => 0.5 * h * r / (Math.max(.01, dist) * Math.tan(fovDeg * Math.PI / 360));
 function selftest() {
   const ok = (c, m) => { if (!c) throw new Error('selftest: ' + m); };
+  ok(Math.abs(countsPer360({ cm360: 30, dpi: 800 }) - 9448.8) < .1, 'countsPer360');
+  ok(Math.abs(degPerCount({ cm360: 30, dpi: 800 }) - 0.03810) < .0001, 'degPerCount');
+  ok(Math.abs(degPerCount({ cm360: 15, dpi: 800 }) / degPerCount({ cm360: 30, dpi: 800 }) - 2) < 1e-9, 'faster sens = 2x');
+  const near = screenRadius(900, .3, 10, 70), far = screenRadius(900, .3, 20, 70);
+  ok(Math.abs(near / far - 2) < 1e-9, 'radius halves with distance');
   ok(Math.abs(gain(0, 40, 1) - 100) < 1e-9, 'gain center');
   ok(gain(40, 40, 1) === 0, 'gain edge');
   ok(Math.abs(gain(20, 40, 1) - 50) < 1e-9, 'gain half');
-  const k = pxPerCount(1920, { fov: 90, cm360: 30, dpi: 800 });
-  ok(k > 0.8 && k < 0.82, 'pxPerCount 30cm@800dpi');
-  ok(pxPerCount(1920, { fov: 90, cm360: 15, dpi: 800 }) > 1.6, 'faster at 15cm');
-  const b = { x: 5, y: 50, r: 20, a: Math.PI };
-  bounce(b, 800, 600);
-  ok(b.x === 20 && b.a === 0, 'bounce left');
   console.log('selftest ok');
 }
 // --- end pure ---
@@ -81,103 +97,218 @@ const cfg = (() => {
 const save = () => localStorage.setItem('track.cfg', JSON.stringify(cfg));
 
 const DURATION = 60;
-let W = 0, H = 0, cx = 0, cy = 0, bots = [], state = 'menu';
-let left = DURATION, score = 0, onT = 0, shootT = 0, distSum = 0, distN = 0, shooting = false;
+let state = 'menu', left = DURATION, score = 0, onT = 0, shootT = 0, distSum = 0, distN = 0;
+let shooting = false, yaw = 0, pitch = 0, bots = [];
 
-function resize() {
-  const dpr = Math.min(2, devicePixelRatio || 1);
-  W = innerWidth; H = innerHeight;
-  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0e1216);
+scene.fog = new THREE.Fog(0x0e1216, 26, 72);
+
+const camera = new THREE.PerspectiveCamera(cfg.fov, innerWidth / innerHeight, .05, 200);
+camera.position.set(0, 1.65, 0);
+camera.rotation.order = 'YXZ';
+scene.add(camera);
+
+// улица-арена
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(160, 160),
+  new THREE.MeshStandardMaterial({ color: 0x23272c, roughness: .95 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const lineMat = new THREE.MeshStandardMaterial({ color: 0x7d858f, roughness: .9 });
+for (const [x, z, w, d] of [[0, -12, 14, .16], [0, 12, 14, .16], [-12, 0, .16, 14], [12, 0, .16, 14]]) {
+  const l = new THREE.Mesh(new THREE.BoxGeometry(w, .02, d), lineMat);
+  l.position.set(x, .011, z);
+  scene.add(l);
 }
-resize();
-addEventListener('resize', () => { resize(); draw(); });
+
+for (let i = 0; i < 11; i++) {
+  const a = i / 11 * Math.PI * 2 + rand(-.12, .12), d = rand(26, 36);
+  const w = rand(5, 11), h = rand(6, 19), dep = rand(5, 11);
+  const b = new THREE.Mesh(
+    new THREE.BoxGeometry(w, h, dep),
+    new THREE.MeshStandardMaterial({ color: i % 2 ? 0x2b3138 : 0x343b43, roughness: .9 })
+  );
+  b.position.set(Math.cos(a) * d, h / 2, Math.sin(a) * d);
+  b.rotation.y = -a;
+  b.castShadow = b.receiveShadow = true;
+  scene.add(b);
+}
+
+scene.add(new THREE.HemisphereLight(0x93a8c2, 0x191d22, 1.1));
+const moon = new THREE.DirectionalLight(0xdfe8ff, 2.2);
+moon.position.set(14, 24, 9);
+moon.castShadow = true;
+moon.shadow.mapSize.set(1024, 1024);
+Object.assign(moon.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 70 });
+moon.shadow.camera.updateProjectionMatrix();
+scene.add(moon);
+
+// модельки, по которым трекаем
+const skinMat = new THREE.MeshStandardMaterial({ color: 0xc08d68, roughness: .9 });
+const pantsMat = new THREE.MeshStandardMaterial({ color: 0x2a2e35, roughness: .95 });
+const clothMats = [0xc0392b, 0xcf5b2a, 0x9b59b6, 0x2e86c1].map(c =>
+  new THREE.MeshStandardMaterial({ color: c, roughness: .8 }));
+
+function mk(w, h, d, mat, x, y, z, parent) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  parent.add(m);
+  return m;
+}
+
+function buildBot() {
+  const g = new THREE.Group();
+  const cloth = clothMats[Math.floor(rand(0, clothMats.length))];
+  mk(.42, .52, .24, cloth, 0, 1.16, 0, g);      // торс
+  mk(.2, .2, .2, skinMat, 0, 1.53, 0, g);       // голова
+  const arms = [], legs = [];
+  for (const s of [-1, 1]) {
+    const arm = new THREE.Group();
+    arm.position.set(s * .28, 1.37, 0);
+    g.add(arm);
+    mk(.12, .48, .13, cloth, 0, -.22, 0, arm);
+    mk(.1, .1, .11, skinMat, 0, -.49, 0, arm);
+    arms.push(arm);
+
+    const leg = new THREE.Group();
+    leg.position.set(s * .11, .9, 0);
+    g.add(leg);
+    mk(.16, .86, .18, pantsMat, 0, -.42, 0, leg);
+    legs.push(leg);
+  }
+  g.userData.arms = arms;
+  g.userData.legs = legs;
+  return g;
+}
 
 function newBot() {
-  const r = cfg.size;
-  return {
-    x: rand(r * 2, Math.max(r * 2 + 1, W - r * 2)),
-    y: rand(r * 2, Math.max(r * 2 + 1, H - r * 2)),
-    r, a: rand(0, 6.283), t: 0, next: rand(.4, 1.5)
-  };
+  const a = rand(0, 6.283), d = rand(6, 14);
+  const mesh = buildBot();
+  mesh.position.set(Math.cos(a) * d, 0, Math.sin(a) * d);
+  scene.add(mesh);
+  return { x: mesh.position.x, z: mesh.position.z, a: rand(0, 6.283), t: 0, next: rand(.4, 1.5), phase: 0, mesh };
 }
 
-function reset() {
-  cx = W / 2; cy = H / 2;
-  left = DURATION; score = 0; onT = 0; shootT = 0; distSum = 0; distN = 0;
+function stepBot(b, dt) {
+  b.t += dt;
+  if (b.t > b.next) { b.t = 0; b.next = rand(.35, 1.5); b.a += rand(-2.8, 2.8); }
+  b.x += Math.cos(b.a) * cfg.speed * dt;
+  b.z += Math.sin(b.a) * cfg.speed * dt;
+  const r = Math.hypot(b.x, b.z);
+  if (r > 17) b.a = Math.atan2(-b.z, -b.x);
+  else if (r < 4.5) b.a = Math.atan2(b.z, b.x);
+  b.mesh.position.set(b.x, 0, b.z);
+  b.mesh.rotation.y = -b.a - Math.PI / 2;
+  b.phase += cfg.speed * dt * 3.2;
+  const s = Math.sin(b.phase) * .5;
+  b.mesh.userData.legs[0].rotation.x = s;
+  b.mesh.userData.legs[1].rotation.x = -s;
+  b.mesh.userData.arms[0].rotation.x = -s * .7;
+  b.mesh.userData.arms[1].rotation.x = s * .7;
+}
+
+// оружие в руках
+function buildGun() {
+  const g = new THREE.Group();
+  const metal = new THREE.MeshStandardMaterial({ color: 0x2b2f34, roughness: .45, metalness: .7 });
+  const poly = new THREE.MeshStandardMaterial({ color: 0x171a1e, roughness: .85 });
+  const glove = new THREE.MeshStandardMaterial({ color: 0x23262b, roughness: .9 });
+  mk(.075, .1, .52, metal, 0, 0, 0, g);                                    // корпус
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, .46, 10), metal);
+  barrel.rotation.x = Math.PI / 2;
+  barrel.position.set(0, .012, -.42);
+  g.add(barrel);
+  mk(.065, .075, .28, poly, 0, -.005, -.36, g);                            // цевьё
+  mk(.06, .2, .1, poly, 0, -.13, -.02, g).rotation.x = .22;                // магазин
+  mk(.07, .11, .3, poly, 0, -.01, .33, g);                                 // приклад
+  mk(.06, .17, .08, poly, 0, -.12, .12, g).rotation.x = -.25;              // рукоять
+  mk(.11, .12, .17, glove, .01, -.2, .15, g);                              // правая кисть
+  mk(.1, .1, .15, glove, -.01, -.07, -.4, g);                              // левая кисть
+  mk(.1, .1, .34, glove, .07, -.3, .32, g).rotation.set(.55, .08, 0);      // предплечье
+  mk(.1, .1, .34, glove, -.12, -.16, .03, g).rotation.set(-.25, -.4, .3);  // предплечье
+  return g;
+}
+const gun = buildGun();
+const GUN = { x: .26, y: -.24, z: -.72, rx: -.02, ry: -.06 };
+gun.position.set(GUN.x, GUN.y, GUN.z);
+gun.rotation.set(GUN.rx, GUN.ry, 0);
+camera.add(gun);
+
+const flashLight = new THREE.PointLight(0xffd08a, 0, 10, 2);
+flashLight.position.set(0, .03, -.72);
+gun.add(flashLight);
+const flashMesh = new THREE.Mesh(
+  new THREE.SphereGeometry(.045, 8, 8),
+  new THREE.MeshBasicMaterial({ color: 0xffe6b0 })
+);
+flashMesh.position.copy(flashLight.position);
+flashMesh.visible = false;
+gun.add(flashMesh);
+
+function removeBots() {
+  for (const b of bots) {
+    scene.remove(b.mesh);
+    b.mesh.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+  }
   bots = [];
+}
+addEventListener('beforeunload', removeBots);
+
+function reset() {
+  yaw = 0; pitch = 0;
+  left = DURATION; score = 0; onT = 0; shootT = 0; distSum = 0; distN = 0;
+  removeBots();
   for (let i = 0; i < cfg.bots; i++) bots.push(newBot());
 }
 
 function tick(dt) {
   left -= dt;
+  for (const b of bots) stepBot(b, dt);
+
+  const v = new THREE.Vector3();
+  let nd = 1e9, nr = 0;
   for (const b of bots) {
-    b.t += dt;
-    if (b.t > b.next) { b.t = 0; b.next = rand(.4, 1.6); b.a += rand(-2.6, 2.6); }
-    b.x += Math.cos(b.a) * cfg.speed * dt;
-    b.y += Math.sin(b.a) * cfg.speed * dt;
-    bounce(b, W, H);
+    v.set(b.x, 1.18, b.z).project(camera);
+    if (v.z > 1) continue;
+    const px = (v.x * .5 + .5) * innerWidth, py = (-v.y * .5 + .5) * innerHeight;
+    const r = screenRadius(innerHeight, .3, Math.hypot(b.x, b.z), cfg.fov);
+    const gap = Math.hypot(px - innerWidth / 2, py - innerHeight / 2) - r;
+    if (gap < nd) { nd = gap; nr = r; }
   }
-  if (shooting && bots.length) {
-    let bd = 1e9, br = 0;
-    for (const b of bots) { const d = Math.hypot(cx - b.x, cy - b.y); if (d < bd) { bd = d; br = b.r; } }
-    score += gain(bd, br, dt);
-    if (bd < br) onT += dt;
-    distSum += Math.max(0, bd - br); distN++;
+  const onTarget = nd < 0;
+  $('xh').classList.toggle('on', onTarget);
+  if (shooting && nd < 1e9) {
+    score += gain(nd + nr, nr, dt);
+    if (onTarget) onT += dt;
+    distSum += Math.max(0, nd); distN++;
     shootT += dt;
   }
   if (left <= 0) end();
-}
-
-function draw() {
-  ctx.fillStyle = '#0b0d10';
-  ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = '#141920'; ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let x = 0; x < W; x += 64) { ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); }
-  for (let y = 0; y < H; y += 64) { ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); }
-  ctx.stroke();
-
-  for (const b of bots) {
-    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.2832);
-    ctx.fillStyle = 'rgba(214,64,58,.14)'; ctx.fill();
-    ctx.strokeStyle = '#d6403a'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.beginPath(); ctx.arc(b.x, b.y, b.r * .42, 0, 6.2832);
-    ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 1.5; ctx.stroke();
-  }
-
-  if (state !== 'menu') {
-    ctx.strokeStyle = '#f4f6f8'; ctx.lineWidth = 2;
-    ctx.beginPath();
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      ctx.moveTo(cx + dx * 5, cy + dy * 5);
-      ctx.lineTo(cx + dx * 13, cy + dy * 13);
-    }
-    ctx.stroke();
-    ctx.fillStyle = '#f4f6f8';
-    ctx.beginPath(); ctx.arc(cx, cy, 1.6, 0, 6.2832); ctx.fill();
-  }
-
-  ctx.font = '600 15px ui-monospace,Consolas,monospace';
-  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-  ctx.fillStyle = '#7c8794';
-  ctx.fillText(Math.max(0, left).toFixed(1) + ' c', 18, 14);
-  ctx.fillStyle = '#e8eaed';
-  ctx.fillText(Math.round(score) + ' очков', 18, 36);
-  ctx.fillStyle = '#7ef7a3';
-  ctx.fillText(shootT > .2 ? Math.round(100 * onT / shootT) + '% на цели' : '', 18, 58);
 }
 
 function end() {
   state = 'end'; shooting = false;
   document.exitPointerLock();
   const pct = Math.round(100 * onT / Math.max(.001, shootT));
-  const avg = Math.round(distSum / Math.max(1, distN));
   const s = Math.round(score);
   if (s > cfg.best) { cfg.best = s; save(); }
   $('rScore').textContent = s;
   $('rTime').textContent = pct + '%';
-  $('rDist').textContent = avg;
+  $('rDist').textContent = Math.round(distSum / Math.max(1, distN));
   $('rBest').textContent = cfg.best;
   $('stats').style.display = 'flex';
   $('title').textContent = 'Результат';
@@ -185,27 +316,20 @@ function end() {
   $('panel').classList.remove('hide');
 }
 
-let last = performance.now();
-function frame(now) {
-  const dt = Math.min(.05, (now - last) / 1000);
-  last = now;
-  if (state === 'run') tick(dt);
-  draw();
-  requestAnimationFrame(frame);
-}
-
 document.addEventListener('mousemove', e => {
-  if (document.pointerLockElement !== cv) return;
-  const k = pxPerCount(W, cfg);
-  cx = clamp(cx + e.movementX * k, 0, W);
-  cy = clamp(cy + e.movementY * k, 0, H);
+  if (document.pointerLockElement !== renderer.domElement) return;
+  const k = degPerCount(cfg) * Math.PI / 180;
+  yaw -= e.movementX * k;
+  pitch = clamp(pitch - e.movementY * k, -1.1, 1.1);
 });
-document.addEventListener('mousedown', e => { if (e.button === 0 && document.pointerLockElement === cv) shooting = true; });
+document.addEventListener('mousedown', e => {
+  if (e.button === 0 && document.pointerLockElement === renderer.domElement) shooting = true;
+});
 document.addEventListener('mouseup', e => { if (e.button === 0) shooting = false; });
 document.addEventListener('pointerlockchange', () => {
-  if (document.pointerLockElement === cv) {
+  if (document.pointerLockElement === renderer.domElement) {
     if (state !== 'pause') reset();
-    state = 'run'; last = performance.now();
+    state = 'run';
     $('panel').classList.add('hide');
   } else {
     shooting = false;
@@ -213,29 +337,61 @@ document.addEventListener('pointerlockchange', () => {
     $('panel').classList.remove('hide');
   }
 });
-$('go').addEventListener('click', () => cv.requestPointerLock());
-cv.addEventListener('click', () => { if (!document.pointerLockElement) cv.requestPointerLock(); });
+$('go').addEventListener('click', () => renderer.domElement.requestPointerLock());
+renderer.domElement.addEventListener('click', () => {
+  if (!document.pointerLockElement) renderer.domElement.requestPointerLock();
+});
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+let last = performance.now(), kick = 0, flash = 0, nextShot = 0;
+renderer.setAnimationLoop(now => {
+  const dt = Math.min(.05, (now - last) / 1000);
+  last = now;
+  camera.rotation.set(pitch, yaw, 0);
+  camera.updateMatrixWorld();
+  if (state === 'run') tick(dt);
+
+  if (shooting && state === 'run' && now > nextShot) { nextShot = now + 110; kick = 1; flash = .055; }
+  kick = Math.max(0, kick - dt * 6);
+  flash = Math.max(0, flash - dt);
+  gun.position.set(GUN.x, GUN.y + Math.sin(now * .0016) * .004 - kick * .012, GUN.z + kick * .075);
+  gun.rotation.set(GUN.rx - kick * .18, GUN.ry, 0);
+  flashLight.intensity = flash > 0 ? 2200 * flash : 0;
+  flashMesh.visible = flash > 0;
+
+  $('hTime').textContent = Math.max(0, left).toFixed(1) + ' c';
+  $('hScore').textContent = Math.round(score) + ' очков';
+  $('hPct').textContent = shootT > .2 ? Math.round(100 * onT / shootT) + '% на цели' : '';
+
+  renderer.render(scene, camera);
+});
 
 function sensLine() {
-  $('sensline').textContent = '360° = ' + Math.round(W * 360 / cfg.fov) + ' px по экрану · '
-    + Math.round(pxPerCount(W, cfg) * 1000) + ' px на 1000 отсчётов мыши';
+  $('sensline').textContent = '360° = ' + Math.round(countsPer360(cfg)) + ' отсчётов мыши · '
+    + degPerCount(cfg).toFixed(3) + '° за отсчёт';
 }
-function bind(id, key, f) {
+function bind(id, key, f, after) {
   const el = $(id);
   el.value = cfg[key];
-  el.addEventListener('input', () => { cfg[key] = f(el.value); save(); sensLine(); });
+  el.addEventListener('input', () => { cfg[key] = f(el.value); save(); sensLine(); if (after) after(); });
 }
 bind('dpi', 'dpi', v => clamp(Math.round(+v) || 800, 50, 32000));
 bind('cm360', 'cm360', v => clamp(+v || 30, 3, 500));
-bind('fov', 'fov', v => clamp(+v || 90, 30, 130));
-bind('speed', 'speed', v => clamp(+v, 40, 1200));
-bind('size', 'size', v => clamp(+v, 10, 90));
+bind('fov', 'fov', v => clamp(+v || 70, 40, 110), () => {
+  camera.fov = cfg.fov;
+  camera.updateProjectionMatrix();
+});
+bind('speed', 'speed', v => clamp(+v, .4, 12));
 bind('bots', 'bots', v => clamp(Math.round(+v), 1, 6));
 $('rBest').textContent = cfg.best;
-if (cfg.best) { $('stats').style.display = 'flex'; }
+if (cfg.best) $('stats').style.display = 'flex';
 sensLine();
 if (location.search.includes('selftest')) selftest();
-requestAnimationFrame(frame);
 </script>
 </body>
 </html>
