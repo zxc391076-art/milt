@@ -226,7 +226,7 @@ function bind(id, key, f) {
   el.addEventListener('input', () => { cfg[key] = f(el.value); save(); sensLine(); });
 }
 bind('dpi', 'dpi', v => clamp(Math.round(+v) || 800, 50, 32000));
-bind('cm360', 'cm360', v => clamp(+v || 30, 3, 200));
+bind('cm360', 'cm360', v => clamp(+v || 30, 3, 500));
 bind('fov', 'fov', v => clamp(+v || 90, 30, 130));
 bind('speed', 'speed', v => clamp(+v, 40, 1200));
 bind('size', 'size', v => clamp(+v, 10, 90));
