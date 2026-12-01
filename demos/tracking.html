@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Трекинг — тренировка с сенсой GTA</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b0d10;color:#e8eaed;font:14px/1.5 ui-monospace,Consolas,monospace;overflow:hidden}
+  #cv{display:block;cursor:none}
+  #panel{position:fixed;inset:0;display:grid;place-items:center;background:#0b0d10ee}
+  #panel.hide{display:none}
+  .card{width:min(520px,92vw);background:#12161b;border:1px solid #262d36;border-radius:10px;padding:20px 22px}
+  h1{font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:#9aa4b2;margin:0 0 14px}
+  label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:9px 0}
+  input[type=number]{width:96px;background:#0b0d10;border:1px solid #2b333d;color:#e8eaed;border-radius:6px;padding:5px 8px;font:inherit;text-align:right}
+  input[type=range]{width:160px}
+  .hint{color:#6f7a88;font-size:12px;margin:8px 0 14px}
+  button{width:100%;background:#c8322b;border:0;color:#fff;padding:11px;border-radius:7px;font:600 14px/1 inherit;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+  button:hover{background:#e03e36}
+  .stats{display:none;gap:18px;margin:0 0 14px;color:#7c8794;font-size:12px}
+  .stats b{display:block;font-size:20px;color:#e8eaed;font-weight:600}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="panel">
+  <div class="card">
+    <h1 id="title">Трекинг · GTA V sens</h1>
+    <div class="stats" id="stats">
+      <div><b id="rScore">0</b>очки</div>
+      <div><b id="rTime">0%</b>на цели</div>
+      <div><b id="rDist">0</b>ср. промах, px</div>
+      <div><b id="rBest">0</b>рекорд</div>
+    </div>
+    <label>DPI мыши <input id="dpi" type="number" step="100"></label>
+    <label>см / 360° в GTA <input id="cm360" type="number" step="0.5"></label>
+    <label>FOV в GTA <input id="fov" type="number" step="5"></label>
+    <label>скорость цели <input id="speed" type="range" step="20"></label>
+    <label>размер цели <input id="size" type="range" step="2"></label>
+    <label>целей <input id="bots" type="range" step="1"></label>
+    <p class="hint" id="sensline"></p>
+    <p class="hint">Замер сенсы: в GTA поставь мышь у края коврика, сделай полный оборот на 360° и измерь, сколько см мышь проехала. Это и есть «см / 360°». Зажать ЛКМ — стрельба, Esc — пауза.</p>
+    <button id="go">Играть 60 сек</button>
+  </div>
+</div>
+<script>
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), $ = id => document.getElementById(id);
+const DEFAULTS = { dpi: 800, cm360: 30, fov: 90, speed: 320, size: 34, bots: 2, best: 0 };
+
+// --- pure ---
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const rand = (a, b) => a + Math.random() * (b - a);
+// pxPerCount: сколько px ходит прицел за один отсчёт мыши при 360° = ширина экрана * 360/fov
+const pxPerCount = (w, c) => (w * 360 / c.fov) / (c.cm360 / 2.54 * c.dpi);
+const gain = (d, r, dt) => d >= r ? 0 : (1 - d / r) * 100 * dt;
+function bounce(b, w, h) {
+  if (b.x < b.r) { b.x = b.r; b.a = Math.PI - b.a; }
+  if (b.x > w - b.r) { b.x = w - b.r; b.a = Math.PI - b.a; }
+  if (b.y < b.r) { b.y = b.r; b.a = -b.a; }
+  if (b.y > h - b.r) { b.y = h - b.r; b.a = -b.a; }
+}
+function selftest() {
+  const ok = (c, m) => { if (!c) throw new Error('selftest: ' + m); };
+  ok(Math.abs(gain(0, 40, 1) - 100) < 1e-9, 'gain center');
+  ok(gain(40, 40, 1) === 0, 'gain edge');
+  ok(Math.abs(gain(20, 40, 1) - 50) < 1e-9, 'gain half');
+  const k = pxPerCount(1920, { fov: 90, cm360: 30, dpi: 800 });
+  ok(k > 0.8 && k < 0.82, 'pxPerCount 30cm@800dpi');
+  ok(pxPerCount(1920, { fov: 90, cm360: 15, dpi: 800 }) > 1.6, 'faster at 15cm');
+  const b = { x: 5, y: 50, r: 20, a: Math.PI };
+  bounce(b, 800, 600);
+  ok(b.x === 20 && b.a === 0, 'bounce left');
+  console.log('selftest ok');
+}
+// --- end pure ---
+
+const cfg = (() => {
+  try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('track.cfg')) || {}); }
+  catch { return Object.assign({}, DEFAULTS); }
+})();
+const save = () => localStorage.setItem('track.cfg', JSON.stringify(cfg));
+
+const DURATION = 60;
+let W = 0, H = 0, cx = 0, cy = 0, bots = [], state = 'menu';
+let left = DURATION, score = 0, onT = 0, shootT = 0, distSum = 0, distN = 0, shooting = false;
+
+function resize() {
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+resize();
+addEventListener('resize', () => { resize(); draw(); });
+
+function newBot() {
+  const r = cfg.size;
+  return {
+    x: rand(r * 2, Math.max(r * 2 + 1, W - r * 2)),
+    y: rand(r * 2, Math.max(r * 2 + 1, H - r * 2)),
+    r, a: rand(0, 6.283), t: 0, next: rand(.4, 1.5)
+  };
+}
+
+function reset() {
+  cx = W / 2; cy = H / 2;
+  left = DURATION; score = 0; onT = 0; shootT = 0; distSum = 0; distN = 0;
+  bots = [];
+  for (let i = 0; i < cfg.bots; i++) bots.push(newBot());
+}
+
+function tick(dt) {
+  left -= dt;
+  for (const b of bots) {
+    b.t += dt;
+    if (b.t > b.next) { b.t = 0; b.next = rand(.4, 1.6); b.a += rand(-2.6, 2.6); }
+    b.x += Math.cos(b.a) * cfg.speed * dt;
+    b.y += Math.sin(b.a) * cfg.speed * dt;
+    bounce(b, W, H);
+  }
+  if (shooting && bots.length) {
+    let bd = 1e9, br = 0;
+    for (const b of bots) { const d = Math.hypot(cx - b.x, cy - b.y); if (d < bd) { bd = d; br = b.r; } }
+    score += gain(bd, br, dt);
+    if (bd < br) onT += dt;
+    distSum += Math.max(0, bd - br); distN++;
+    shootT += dt;
+  }
+  if (left <= 0) end();
+}
+
+function draw() {
+  ctx.fillStyle = '#0b0d10';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#141920'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = 0; x < W; x += 64) { ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); }
+  for (let y = 0; y < H; y += 64) { ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); }
+  ctx.stroke();
+
+  for (const b of bots) {
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.2832);
+    ctx.fillStyle = 'rgba(214,64,58,.14)'; ctx.fill();
+    ctx.strokeStyle = '#d6403a'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r * .42, 0, 6.2832);
+    ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+
+  if (state !== 'menu') {
+    ctx.strokeStyle = '#f4f6f8'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      ctx.moveTo(cx + dx * 5, cy + dy * 5);
+      ctx.lineTo(cx + dx * 13, cy + dy * 13);
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#f4f6f8';
+    ctx.beginPath(); ctx.arc(cx, cy, 1.6, 0, 6.2832); ctx.fill();
+  }
+
+  ctx.font = '600 15px ui-monospace,Consolas,monospace';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.fillStyle = '#7c8794';
+  ctx.fillText(Math.max(0, left).toFixed(1) + ' c', 18, 14);
+  ctx.fillStyle = '#e8eaed';
+  ctx.fillText(Math.round(score) + ' очков', 18, 36);
+  ctx.fillStyle = '#7ef7a3';
+  ctx.fillText(shootT > .2 ? Math.round(100 * onT / shootT) + '% на цели' : '', 18, 58);
+}
+
+function end() {
+  state = 'end'; shooting = false;
+  document.exitPointerLock();
+  const pct = Math.round(100 * onT / Math.max(.001, shootT));
+  const avg = Math.round(distSum / Math.max(1, distN));
+  const s = Math.round(score);
+  if (s > cfg.best) { cfg.best = s; save(); }
+  $('rScore').textContent = s;
+  $('rTime').textContent = pct + '%';
+  $('rDist').textContent = avg;
+  $('rBest').textContent = cfg.best;
+  $('stats').style.display = 'flex';
+  $('title').textContent = 'Результат';
+  $('go').textContent = 'Ещё раз';
+  $('panel').classList.remove('hide');
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000);
+  last = now;
+  if (state === 'run') tick(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+
+document.addEventListener('mousemove', e => {
+  if (document.pointerLockElement !== cv) return;
+  const k = pxPerCount(W, cfg);
+  cx = clamp(cx + e.movementX * k, 0, W);
+  cy = clamp(cy + e.movementY * k, 0, H);
+});
+document.addEventListener('mousedown', e => { if (e.button === 0 && document.pointerLockElement === cv) shooting = true; });
+document.addEventListener('mouseup', e => { if (e.button === 0) shooting = false; });
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement === cv) {
+    if (state !== 'pause') reset();
+    state = 'run'; last = performance.now();
+    $('panel').classList.add('hide');
+  } else {
+    shooting = false;
+    if (state === 'run') { state = 'pause'; $('title').textContent = 'Пауза'; $('go').textContent = 'Продолжить'; }
+    $('panel').classList.remove('hide');
+  }
+});
+$('go').addEventListener('click', () => cv.requestPointerLock());
+cv.addEventListener('click', () => { if (!document.pointerLockElement) cv.requestPointerLock(); });
+
+function sensLine() {
+  $('sensline').textContent = '360° = ' + Math.round(W * 360 / cfg.fov) + ' px по экрану · '
+    + Math.round(pxPerCount(W, cfg) * 1000) + ' px на 1000 отсчётов мыши';
+}
+function bind(id, key, f) {
+  const el = $(id);
+  el.value = cfg[key];
+  el.addEventListener('input', () => { cfg[key] = f(el.value); save(); sensLine(); });
+}
+bind('dpi', 'dpi', v => clamp(Math.round(+v) || 800, 50, 32000));
+bind('cm360', 'cm360', v => clamp(+v || 30, 3, 200));
+bind('fov', 'fov', v => clamp(+v || 90, 30, 130));
+bind('speed', 'speed', v => clamp(+v, 40, 1200));
+bind('size', 'size', v => clamp(+v, 10, 90));
+bind('bots', 'bots', v => clamp(Math.round(+v), 1, 6));
+$('rBest').textContent = cfg.best;
+if (cfg.best) { $('stats').style.display = 'flex'; }
+sensLine();
+if (location.search.includes('selftest')) selftest();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
