@@ -10,6 +10,8 @@
 <meta property="og:title" content="milt — сайты, боты, 3D">
 <meta property="og:description" content="Сайты, Telegram-боты и 3D-сцены. От макета до деплоя.">
 <meta property="og:type" content="website">
+<meta property="og:image" content="https://zxc391076-art.github.io/milt/works/spot.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23000'/%3E%3Cpath d='M14 46V18l9 14 9-14v28' fill='none' stroke='%23e6e6e6' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -96,6 +98,21 @@ nav a:hover::after{transform:scaleX(1);transform-origin:left}
 .bigword{position:absolute;left:0;right:0;bottom:-.18em;z-index:0;text-align:center;font-family:var(--display);font-weight:600;
   font-size:clamp(120px,30vw,420px);line-height:.8;letter-spacing:-.06em;white-space:nowrap;pointer-events:none;
   color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.07);user-select:none}
+
+/* бегущая строка */
+.ticker{position:relative;z-index:1;overflow:hidden;border-block:1px solid var(--line);padding:22px 0;background:var(--bg)}
+.ticker-track{display:flex;width:max-content;animation:marquee 38s linear infinite}
+.ticker-group{display:flex;flex-shrink:0}
+.ticker-group span{font-family:var(--display);font-weight:500;font-size:clamp(22px,2.8vw,34px);letter-spacing:-.03em;color:var(--muted);white-space:nowrap;padding-right:44px}
+.ticker-group span:nth-child(odd){color:var(--ink)}
+.ticker:hover .ticker-track{animation-play-state:paused}
+@keyframes marquee{to{transform:translateX(-50%)}}
+
+/* буквы заголовков поднимаются по очереди */
+.split .ch{display:inline-block;transform:translateY(.55em) rotateX(-70deg);transform-origin:50% 100%;opacity:0;
+  transition:transform 1s var(--ease),opacity .7s;transition-delay:calc(var(--i) * 28ms)}
+.split.in .ch{transform:none;opacity:1}
+.split .sp{white-space:pre}
 
 /* ---------- секции ---------- */
 section{position:relative;z-index:1;padding:clamp(90px,11vw,160px) 0}
@@ -233,12 +250,19 @@ footer{position:relative;z-index:1;padding:32px 0;border-top:1px solid var(--lin
     <p class="eyebrow hint">прокрути вниз</p>
   </section>
 
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track">
+      <div class="ticker-group"><span>Сайты</span><span>Telegram-боты</span><span>3D и motion</span><span>Сайты</span><span>Telegram-боты</span><span>3D и motion</span></div>
+      <div class="ticker-group"><span>Сайты</span><span>Telegram-боты</span><span>3D и motion</span><span>Сайты</span><span>Telegram-боты</span><span>3D и motion</span></div>
+    </div>
+  </div>
+
   <section id="works">
     <div class="wrap">
       <div class="head reveal">
         <div>
           <p class="eyebrow" style="color:var(--ink);margin-bottom:18px">ДЕМО, не реальные заказы</p>
-          <h2>Работы</h2>
+          <h2 class="split">Работы</h2>
         </div>
         <p class="note">Два концепта сайтов. Открываются прямо в браузере.</p>
       </div>
@@ -264,7 +288,7 @@ footer{position:relative;z-index:1;padding:32px 0;border-top:1px solid var(--lin
   <section id="services">
     <div class="wrap">
       <div class="head reveal">
-        <h2>Услуги</h2>
+        <h2 class="split">Услуги</h2>
         <p class="note">Три направления. Берусь за то, что делаю сам от начала до конца.</p>
       </div>
       <div class="services" data-stagger>
@@ -293,7 +317,7 @@ footer{position:relative;z-index:1;padding:32px 0;border-top:1px solid var(--lin
   <section id="process">
     <div class="wrap">
       <div class="head reveal">
-        <h2>Процесс</h2>
+        <h2 class="split">Процесс</h2>
         <p class="note">Четыре шага. Результат видно на каждом, а не только в конце.</p>
       </div>
       <ol class="steps" data-stagger>
@@ -308,7 +332,7 @@ footer{position:relative;z-index:1;padding:32px 0;border-top:1px solid var(--lin
   <section id="about">
     <div class="wrap about">
       <div class="reveal">
-        <h2>Обо мне</h2>
+        <h2 class="split">Обо мне</h2>
         <p style="margin-top:28px">Меня зовут <b>milt</b>. Пишу фронт, собираю ботов на Python, иногда делаю 3D.</p>
         <p>Работаю один, без прослойки из менеджеров: обсудили, сделал. Если чего-то не умею, говорю сразу, а не через месяц.</p>
       </div>
@@ -324,7 +348,7 @@ footer{position:relative;z-index:1;padding:32px 0;border-top:1px solid var(--lin
   <section id="contacts">
     <div class="wrap">
       <div class="head reveal">
-        <h2>Контакты</h2>
+        <h2 class="split">Контакты</h2>
         <p class="note">Пиши в Telegram, отвечаю в тот же день.</p>
       </div>
       <div class="reveal">
@@ -534,6 +558,27 @@ const io = new IntersectionObserver(entries => entries.forEach(en => {
   io.unobserve(en.target);
 }), { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
 document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+/* разбивка заголовков на буквы */
+document.querySelectorAll('.split').forEach(h => {
+  const text = h.textContent;
+  h.setAttribute('aria-label', text);
+  h.textContent = '';
+  let i = 0;
+  for (const ch of text) {
+    const s = document.createElement('span');
+    s.className = ch === ' ' ? 'ch sp' : 'ch';
+    s.setAttribute('aria-hidden', 'true');
+    s.style.setProperty('--i', i++);
+    s.textContent = ch;
+    h.appendChild(s);
+  }
+  new IntersectionObserver((entries, o) => {
+    if (!entries[0].isIntersecting) return;
+    h.classList.add('in');
+    o.disconnect();
+  }, { threshold: 0.5 }).observe(h);
+});
 
 if (fine && !reduced) {
   /* курсор */
