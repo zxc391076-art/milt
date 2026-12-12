@@ -142,8 +142,19 @@ h2 .ghost{-webkit-text-stroke-color:rgba(237,237,237,.45)}
 
 /* услуги */
 .services{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(16px,2.4vw,28px)}
-.svc{padding:clamp(28px,3vw,40px);min-height:300px;display:flex;flex-direction:column;background:rgba(10,10,10,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.svc{position:relative;padding:clamp(28px,3vw,40px);min-height:300px;display:flex;flex-direction:column;background:rgba(10,10,10,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .svc .num{font-family:var(--display);font-size:13px;color:var(--dim)}
+.svc-mark{position:absolute;top:24px;right:26px;width:62px;height:62px;transform-style:preserve-3d;pointer-events:none;animation:mark-float 5s ease-in-out infinite}
+.svc-mark::before,.svc-mark::after{content:"";position:absolute;inset:7px;border:1px solid rgba(237,237,237,.52);border-radius:50%;transform:rotateX(68deg);animation:mark-orbit 8s linear infinite}
+.svc-mark::after{inset:2px;transform:rotateY(68deg);animation-duration:11s;animation-direction:reverse;opacity:.65}
+.svc-mark i{position:absolute;left:23px;top:23px;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#fff,#777 38%,#171717 78%);box-shadow:0 0 20px rgba(255,255,255,.2)}
+.svc-mark.bot::before,.svc-mark.bot::after{border-radius:8px;transform:rotateX(58deg) rotateZ(45deg)}
+.svc-mark.bot::after{transform:rotateY(58deg) rotateZ(45deg)}
+.svc-mark.bot i{border-radius:3px;transform:rotate(45deg)}
+.svc-mark.motion::before{transform:rotateX(72deg) rotateZ(25deg);border-style:dashed}
+.svc-mark.motion::after{transform:rotateY(72deg) rotateZ(-25deg)}
+@keyframes mark-orbit{to{rotate:1 1 0 360deg}}
+@keyframes mark-float{50%{translate:0 -7px;rotate:0 0 1 8deg}}
 .svc h3{font-family:var(--display);font-weight:500;font-size:clamp(26px,2.6vw,32px);letter-spacing:-.035em;line-height:1.05;margin-top:auto}
 .svc p{color:var(--muted);margin-top:16px;font-size:15px}
 .svc ul{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
@@ -294,18 +305,21 @@ footer{position:relative;z-index:1;padding:32px 0;border-top:1px solid var(--lin
       <div class="services" data-stagger>
         <article class="svc tilt reveal">
           <span class="num">01</span>
+          <span class="svc-mark web" aria-hidden="true"><i></i></span>
           <h3>Сайты</h3>
           <p>Лендинги и портфолио: вёрстка с нуля, адаптив под телефон, анимации. Без конструкторов.</p>
           <ul><li>html</li><li>css</li><li>javascript</li></ul>
         </article>
         <article class="svc tilt reveal">
           <span class="num">02</span>
+          <span class="svc-mark bot" aria-hidden="true"><i></i></span>
           <h3>Telegram-боты</h3>
           <p>Заявки, оплата, уведомления, админка. Подключаю внешние сервисы и базу.</p>
           <ul><li>python</li><li>aiogram</li><li>api</li></ul>
         </article>
         <article class="svc tilt reveal">
           <span class="num">03</span>
+          <span class="svc-mark motion" aria-hidden="true"><i></i></span>
           <h3>3D и motion</h3>
           <p>Сцены и анимации интерфейса, которые держат 60 fps на телефоне, а не только на ноутбуке.</p>
           <ul><li>three.js</li><li>webgl</li></ul>
@@ -473,9 +487,9 @@ try {
     const i = Math.min(KF.length - 2, Math.floor(p));
     const f = ease(p - i);
     const a = KF[i], b = KF[i + 1];
-    const tx = mobile ? 0 : a.x + (b.x - a.x) * f;
-    const ty = mobile ? 0.9 : a.y + (b.y - a.y) * f;
-    const ts = (a.s + (b.s - a.s) * f) * (mobile ? 0.5 : 1);
+    const tx = mobile ? 1.15 + Math.sin(p * 4) * 0.18 : a.x + (b.x - a.x) * f;
+    const ty = mobile ? 1.35 + Math.cos(p * 3) * 0.12 : a.y + (b.y - a.y) * f;
+    const ts = (a.s + (b.s - a.s) * f) * (mobile ? 0.38 : 1);
 
     if (cx === null) { cx = tx; cy = ty; cs = ts; }
     cx += (tx - cx) * 0.06;
