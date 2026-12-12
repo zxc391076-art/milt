@@ -375,8 +375,18 @@ try {
   const obj = new THREE.Group();
   const knot = new THREE.Group();
   const geo = new THREE.IcosahedronGeometry(1, mobile ? 2 : 3);
-  const core = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 1, roughness: 0.26, flatShading: true }));
-  const wire = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xbdbdbd, wireframe: true, transparent: true, opacity: 0.16 }));
+  const uTime = { value: 0 };
+  const living = (mat, amp) => {
+    mat.onBeforeCompile = sh => {
+      sh.uniforms.uTime = uTime;
+      sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        float w = sin(position.x * 2.4 + uTime * 1.1) * sin(position.y * 2.8 - uTime * 0.9) * sin(position.z * 2.1 + uTime * 0.7);
+        transformed += normal * w * ${amp.toFixed(3)};`);
+    };
+    return mat;
+  };
+  const core = new THREE.Mesh(geo, living(new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 1, roughness: 0.26, flatShading: true }), 0.07));
+  const wire = new THREE.Mesh(geo, living(new THREE.MeshBasicMaterial({ color: 0xbdbdbd, wireframe: true, transparent: true, opacity: 0.16 }), 0.07));
   wire.scale.setScalar(1.004);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1.72, 0.012, 8, mobile ? 96 : 180),
     new THREE.MeshStandardMaterial({ color: 0xdadada, metalness: 1, roughness: 0.15 }));
@@ -448,11 +458,15 @@ try {
     camera.position.set(pmx * 0.25, -pmy * 0.18, 7);
     camera.lookAt(0, 0, 0);
 
-    obj.position.set(cx + pmx * 0.15, cy - pmy * 0.1, 0);
-    obj.scale.setScalar(cs * (1 + Math.sin(t * 1.2) * 0.015));
+    uTime.value = t;
+    obj.position.set(cx + pmx * 0.15 + Math.sin(t * 0.37) * 0.12, cy - pmy * 0.1 + Math.sin(t * 0.53) * 0.1, Math.cos(t * 0.29) * 0.3);
+    obj.scale.setScalar(cs * (1 + Math.sin(t * 1.2) * 0.03));
     knot.rotation.y = t * 0.22 + pmx * 0.35;
-    knot.rotation.x = t * 0.11 - pmy * 0.2;
+    knot.rotation.x = t * 0.11 - pmy * 0.2 + Math.sin(t * 0.6) * 0.08;
+    knot.rotation.z = Math.sin(t * 0.4) * 0.12;
+    ring.rotation.x = Math.PI / 2.6 + Math.sin(t * 0.5) * 0.2;
     ring.rotation.z = t * 0.3;
+    key.position.set(Math.cos(t * 0.4) * 4, 4, Math.sin(t * 0.4) * 4 + 3);
     dust.rotation.y = t * 0.04;
 
     renderer.render(scene, camera);
