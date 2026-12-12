@@ -110,15 +110,6 @@ h2 em{font-style:normal;color:var(--accent)}
 .case p{color:var(--muted);font-size:15px;margin-top:8px}
 .case:hover .arrow{transform:translate(4px,-4px);color:var(--accent)}
 
-.list{margin-top:clamp(40px,6vw,72px);border-top:1px solid var(--line)}
-.item{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:18px;align-items:center;padding:24px 0;
-  border-bottom:1px solid var(--line);transition:padding-left .45s var(--ease),color .3s}
-.item:hover{padding-left:14px;color:var(--accent)}
-.item:hover .arrow{transform:translateX(6px)}
-.item .n{font-family:var(--display);font-size:14px;color:var(--dim)}
-.item strong{display:block;font-family:var(--display);font-weight:400;font-size:clamp(26px,3.6vw,40px);line-height:1.05}
-.item small{color:var(--dim);font-size:14px}
-
 /* services */
 .services{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
 .svc{padding:40px clamp(20px,3vw,40px) 44px 0;border-bottom:1px solid var(--line)}
@@ -181,7 +172,6 @@ footer{padding:30px 0;border-top:1px solid var(--line)}
 }
 @media (max-width:520px){
   .steps{grid-template-columns:1fr}
-  .item{grid-template-columns:40px minmax(0,1fr) auto}
   .hero{padding-top:104px}
   h1.name{letter-spacing:-.04em}
 }
@@ -230,7 +220,7 @@ footer{padding:30px 0;border-top:1px solid var(--line)}
     <div class="wrap">
       <div class="head reveal">
         <h2>Работы</h2>
-        <p class="note">Два концепта на макетах и четыре 3D-сцены. Всё открывается прямо в браузере.</p>
+        <p class="note">Два концепта сайтов. Открываются прямо в браузере.</p>
       </div>
       <div class="cases reveal">
         <a class="case" href="demos/spot.html">
@@ -248,12 +238,6 @@ footer{padding:30px 0;border-top:1px solid var(--line)}
           </div>
         </a>
       </div>
-      <ul class="list reveal">
-        <li><a class="item" href="demos/aquarium.html"><span class="n">01</span><div><strong>Аквариум</strong><small>живая 3D-сцена: рыбки, растения, каустика</small></div><span class="arrow" aria-hidden="true">→</span></a></li>
-        <li><a class="item" href="demos/city.html"><span class="n">02</span><div><strong>Ночной городок</strong><small>3D, ночной свет</small></div><span class="arrow" aria-hidden="true">→</span></a></li>
-        <li><a class="item" href="demos/town.html"><span class="n">03</span><div><strong>3D городок</strong><small>3D-сцена с вращением и светом</small></div><span class="arrow" aria-hidden="true">→</span></a></li>
-        <li><a class="item" href="demos/tracking.html"><span class="n">04</span><div><strong>Трекинг</strong><small>тренировка с сенсой GTA</small></div><span class="arrow" aria-hidden="true">→</span></a></li>
-      </ul>
     </div>
   </section>
 
