@@ -429,25 +429,33 @@ try {
   scene.add(car);
 
   /* ---------- воксельный кузов ---------- */
-  const V = 0.12;
+  const V = mobile ? 0.12 : 0.1;
+  /* силуэт 911: низкий нос, покатый капот, круглая кабина */
   const bodyTop = x => {
-    if (x > 1.5) return 0.56;              // нос
-    if (x > 0.75) return 0.66;             // капот
-    if (x > -0.85) return 0.74;            // база кабины
-    return 0.72;                            // корма
+    if (x > 1.85) return 0.5;                                   // нос
+    if (x > 0.8) return 0.52 + (1.85 - x) / 1.05 * 0.24;        // капот вниз
+    return 0.76 + Math.exp(-Math.pow((x + 1.4) / 0.6, 2)) * 0.04; // поясная линия и задние плечи
   };
   const roofTop = x => {
-    if (x > 0.85 || x < -1.15) return 0;
-    if (x > 0.35) return 1.16 - (x - 0.35) * 0.8;   // лобовое
-    if (x < -0.55) return 1.16 - (-0.55 - x) * 0.7; // заднее стекло
-    return 1.16;                                     // крыша
+    if (x > 0.85 || x < -1.1) return 0;
+    const t = (x + 1.1) / 1.95;
+    return 0.76 + 0.44 * Math.pow(Math.sin(Math.PI * t), 0.85);
   };
   const halfWidth = x => {
     const a = Math.abs(x);
-    return a > 1.7 ? 0.95 - (a - 1.7) * 0.5 : 0.95;
+    const nose = a > 1.55 ? (a - 1.55) / 0.65 : 0;
+    return 0.97 - 0.2 * Math.min(1, nose) + Math.exp(-Math.pow((x + 1.35) / 0.5, 2)) * 0.04;
   };
-  const archCut = (x, y, z) =>
-    y < 0.62 && Math.abs(z) > 0.6 && (Math.abs(x - 1.35) < 0.44 || Math.abs(x + 1.35) < 0.44);
+  const widthAt = (x, y) => halfWidth(x) * (1 - 0.18 * Math.max(0, Math.min(1, (y - 0.45) / 0.35)));
+  const roofWidth = (x, y) => halfWidth(x) * 0.66 * (1 - 0.3 * Math.max(0, (y - 0.8) / 0.45));
+  const archCut = (x, y, z) => {
+    if (y > 0.82 || Math.abs(z) < 0.55) return false;
+    for (const wx of [1.35, -1.35]) {
+      const dx = x - wx, dy = y - 0.36;
+      if (dx * dx + dy * dy < 0.45 * 0.45) return true;
+    }
+    return false;
+  };
 
   const pieces = [];
   const bodyColor = new THREE.Color(0xd7d7d7);
@@ -457,32 +465,49 @@ try {
 
   for (let x = -2.16; x <= 2.17; x += V) {
     const hw = halfWidth(x);
-    for (let z = -0.96; z <= 0.97; z += V) {
+    for (let z = -0.99; z <= 1.0; z += V) {
       if (Math.abs(z) > hw) continue;
-      for (let y = 0.3; y <= 1.2; y += V) {
-        const inBody = y <= bodyTop(x);
+      for (let y = 0.28; y <= 1.24; y += V) {
+        const inBody = y <= bodyTop(x) && Math.abs(z) <= widthAt(x, y);
         const roof = roofTop(x);
-        const inRoof = roof > 0 && y <= roof && Math.abs(z) < hw * 0.78;
+        const inRoof = roof > bodyTop(x) && y > bodyTop(x) && y <= roof && Math.abs(z) <= roofWidth(x, y);
         if (!inBody && !inRoof) continue;
         if (archCut(x, y, z)) continue;
 
         let color = bodyColor;
-        if (inRoof && y > 0.8 && (Math.abs(z) > hw * 0.6 || x > 0.4 || x < -0.6)) color = glassColor;
-        if (y < 0.4) color = darkColor;
-        if (x > 1.95 && y > 0.5 && Math.abs(z) > 0.45) color = lightColor;   // фары
-        if (x < -2.05 && y > 0.55 && y < 0.68) color = darkColor;             // задняя оптика
+        if (inRoof) {
+          const rw = roofWidth(x, y);
+          const sideGlass = Math.abs(z) > rw * 0.68;
+          const windGlass = x > 0.3 || x < -0.55;
+          const topSkin = y > roof - V * 1.2;
+          if (!topSkin && (sideGlass || windGlass)) color = glassColor;
+        }
+        if (y < 0.38) color = darkColor;                                  // пороги
+        if (x > 1.9 && y > 0.48 && y < 0.66 && Math.abs(z) > 0.45 && Math.abs(z) < 0.8) color = lightColor; // фары
+        if (x < -2.02 && y > 0.6 && y < 0.72) color = darkColor;          // задняя оптика
 
         pieces.push({ x, y, z, color });
       }
     }
   }
 
-  /* заднее антикрыло GT3 RS */
-  for (const sz of [-0.62, 0.62]) {
-    for (let y = 0.74; y <= 1.2; y += V) pieces.push({ x: -1.85, y, z: sz, color: darkColor });
+  /* антикрыло GT3 RS: стойки, плоскость и торцевые пластины */
+  for (const sz of [-0.5, 0.5]) {
+    for (let y = 0.76; y <= 1.16; y += V) pieces.push({ x: -1.8, y, z: sz, color: darkColor });
   }
-  for (let z = -0.95; z <= 0.96; z += V) {
-    for (let x = -2.05; x <= -1.65; x += V) pieces.push({ x, y: 1.24, z, color: bodyColor });
+  for (let z = -1.0; z <= 1.01; z += V) {
+    for (let x = -2.0; x <= -1.6; x += V) pieces.push({ x, y: 1.2, z, color: bodyColor });
+  }
+  for (const sz of [-1.0, 1.0]) {
+    for (let y = 1.06; y <= 1.3; y += V) {
+      for (let x = -2.0; x <= -1.6; x += V) pieces.push({ x, y, z: sz, color: darkColor });
+    }
+  }
+
+  /* зеркала */
+  for (const sz of [-1.0, 1.0]) {
+    pieces.push({ x: 0.55, y: 0.82, z: sz, color: bodyColor });
+    pieces.push({ x: 0.55, y: 0.82, z: sz * 0.92, color: darkColor });
   }
 
   const boxGeo = new THREE.BoxGeometry(V * 0.96, V * 0.96, V * 0.96);
@@ -588,7 +613,7 @@ try {
     camera.lookAt(0, 0, 0);
     car.position.set(cx + pmx * 0.12, cy - pmy * 0.08, 0);
     car.scale.setScalar(cs);
-    car.rotation.set(0.12, -0.55 + pr * 1.4 + Math.sin(t * 0.15) * 0.06 + pmx * 0.1, 0);
+    car.rotation.set(0.18, -0.9 + pr * 1.4 + Math.sin(t * 0.15) * 0.06 + pmx * 0.1, 0);
 
     /* сборка: от разбросанных деталей к машине за первые экраны скролла */
     const assembly = reduced ? 1 : 0.35 + 0.65 * Math.min(1, scrollY / (innerHeight * 1.1));
