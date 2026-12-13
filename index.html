@@ -415,167 +415,147 @@ try {
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const key = new THREE.DirectionalLight(0xffffff, 2.2);
+  key.position.set(4, 6, 5);
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0xffffff, 0.8);
+  rim.position.set(-5, 3, -4);
+  scene.add(rim);
+
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-  camera.position.z = 11;
+  camera.position.z = 9;
 
-  /* текстуры планет рисуются на canvas: никаких внешних картинок */
-  function planetTexture(kind) {
-    const c = document.createElement('canvas');
-    c.width = 256; c.height = 128;
-    const g = c.getContext('2d');
-    g.fillStyle = '#8a8a8a'; g.fillRect(0, 0, 256, 128);
-    if (kind === 'bands') {
-      for (let y = 0; y < 128; y += 6) {
-        const v = 90 + Math.sin(y * 0.18) * 60 + Math.random() * 22;
-        g.fillStyle = `rgb(${v},${v},${v})`;
-        g.fillRect(0, y, 256, 6);
-      }
-      g.globalAlpha = 0.12;
-      for (let i = 0; i < 900; i++) {
-        const v = Math.random() * 255 | 0;
-        g.fillStyle = `rgb(${v},${v},${v})`;
-        g.fillRect(Math.random() * 256, Math.random() * 128, 2, 1);
-      }
-    } else if (kind === 'ice') {
-      const grd = g.createLinearGradient(0, 0, 0, 128);
-      grd.addColorStop(0, '#e8e8e8'); grd.addColorStop(0.5, '#b9b9b9'); grd.addColorStop(1, '#dcdcdc');
-      g.fillStyle = grd; g.fillRect(0, 0, 256, 128);
-    } else {
-      for (let i = 0; i < 2600; i++) {
-        const v = 60 + Math.random() * 160 | 0;
-        g.fillStyle = `rgba(${v},${v},${v},.35)`;
-        const r = Math.random() * 3 + 0.5;
-        g.beginPath(); g.arc(Math.random() * 256, Math.random() * 128, r, 0, 6.2832); g.fill();
+  const car = new THREE.Group();
+  scene.add(car);
+
+  /* ---------- воксельный кузов ---------- */
+  const V = 0.12;
+  const bodyTop = x => {
+    if (x > 1.5) return 0.56;              // нос
+    if (x > 0.75) return 0.66;             // капот
+    if (x > -0.85) return 0.74;            // база кабины
+    return 0.72;                            // корма
+  };
+  const roofTop = x => {
+    if (x > 0.85 || x < -1.15) return 0;
+    if (x > 0.35) return 1.16 - (x - 0.35) * 0.8;   // лобовое
+    if (x < -0.55) return 1.16 - (-0.55 - x) * 0.7; // заднее стекло
+    return 1.16;                                     // крыша
+  };
+  const halfWidth = x => {
+    const a = Math.abs(x);
+    return a > 1.7 ? 0.95 - (a - 1.7) * 0.5 : 0.95;
+  };
+  const archCut = (x, y, z) =>
+    y < 0.62 && Math.abs(z) > 0.6 && (Math.abs(x - 1.35) < 0.44 || Math.abs(x + 1.35) < 0.44);
+
+  const pieces = [];
+  const bodyColor = new THREE.Color(0xd7d7d7);
+  const glassColor = new THREE.Color(0x161616);
+  const darkColor = new THREE.Color(0x2a2a2a);
+  const lightColor = new THREE.Color(0xf2f2f2);
+
+  for (let x = -2.16; x <= 2.17; x += V) {
+    const hw = halfWidth(x);
+    for (let z = -0.96; z <= 0.97; z += V) {
+      if (Math.abs(z) > hw) continue;
+      for (let y = 0.3; y <= 1.2; y += V) {
+        const inBody = y <= bodyTop(x);
+        const roof = roofTop(x);
+        const inRoof = roof > 0 && y <= roof && Math.abs(z) < hw * 0.78;
+        if (!inBody && !inRoof) continue;
+        if (archCut(x, y, z)) continue;
+
+        let color = bodyColor;
+        if (inRoof && y > 0.8 && (Math.abs(z) > hw * 0.6 || x > 0.4 || x < -0.6)) color = glassColor;
+        if (y < 0.4) color = darkColor;
+        if (x > 1.95 && y > 0.5 && Math.abs(z) > 0.45) color = lightColor;   // фары
+        if (x < -2.05 && y > 0.55 && y < 0.68) color = darkColor;             // задняя оптика
+
+        pieces.push({ x, y, z, color });
       }
     }
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
   }
 
-  const tex = { rock: planetTexture('rock'), bands: planetTexture('bands'), ice: planetTexture('ice') };
-  const system = new THREE.Group();
-  scene.add(system);
-
-  /* солнце: белое ядро, свечение и настоящий точечный свет */
-  const glowC = document.createElement('canvas');
-  glowC.width = glowC.height = 128;
-  const gc = glowC.getContext('2d');
-  const gg = gc.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gg.addColorStop(0, 'rgba(255,255,255,.85)');
-  gg.addColorStop(0.2, 'rgba(255,255,255,.25)');
-  gg.addColorStop(1, 'rgba(255,255,255,0)');
-  gc.fillStyle = gg; gc.fillRect(0, 0, 128, 128);
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(glowC), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
-  glow.scale.setScalar(4.2);
-  const sun = new THREE.Mesh(new THREE.SphereGeometry(0.75, mobile ? 24 : 48, mobile ? 16 : 32),
-    new THREE.MeshBasicMaterial({ color: 0xffffff }));
-  system.add(sun, glow);
-  system.add(new THREE.PointLight(0xffffff, 45, 0, 1.3));
-  scene.add(new THREE.AmbientLight(0xffffff, 0.06));
-
-  /* планеты: радиус, орбита, скорость, текстура, шероховатость */
-  const PLANETS = [
-    { r: 0.13, orbit: 1.5, speed: 0.9, map: 'rock', rough: 0.95 },
-    { r: 0.22, orbit: 2.0, speed: 0.6, map: 'rock', rough: 0.6 },
-    { r: 0.24, orbit: 2.6, speed: 0.45, map: 'rock', rough: 0.7, moon: true },
-    { r: 0.18, orbit: 3.1, speed: 0.34, map: 'rock', rough: 0.9 },
-    { r: 0.5, orbit: 4.0, speed: 0.2, map: 'bands', rough: 0.5 },
-    { r: 0.38, orbit: 4.8, speed: 0.14, map: 'bands', rough: 0.4, ring: true },
-    { r: 0.3, orbit: 5.5, speed: 0.1, map: 'ice', rough: 0.25 }
-  ];
-  const planetGeo = new THREE.SphereGeometry(1, mobile ? 20 : 36, mobile ? 14 : 24);
-  const planets = PLANETS.map((p, i) => {
-    const track = new THREE.Mesh(new THREE.RingGeometry(p.orbit - 0.006, p.orbit + 0.006, 256),
-      new THREE.MeshBasicMaterial({ color: 0xbdbdbd, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false }));
-    track.rotation.x = Math.PI / 2;
-    system.add(track);
-
-    const pivot = new THREE.Group();
-    const body = new THREE.Mesh(planetGeo, new THREE.MeshStandardMaterial({
-      map: tex[p.map], roughness: p.rough, metalness: 0.15
-    }));
-    body.position.x = p.orbit;
-    body.scale.setScalar(p.r);
-    pivot.add(body);
-
-    if (p.ring) {
-      const rc = document.createElement('canvas');
-      rc.width = 128; rc.height = 4;
-      const rg = rc.getContext('2d');
-      const grad = rg.createLinearGradient(0, 0, 128, 0);
-      grad.addColorStop(0, 'rgba(220,220,220,0)');
-      grad.addColorStop(0.25, 'rgba(220,220,220,.55)');
-      grad.addColorStop(0.5, 'rgba(160,160,160,.15)');
-      grad.addColorStop(0.75, 'rgba(220,220,220,.5)');
-      grad.addColorStop(1, 'rgba(220,220,220,0)');
-      rg.fillStyle = grad; rg.fillRect(0, 0, 128, 4);
-      const ringTex = new THREE.CanvasTexture(rc);
-      const sat = new THREE.Mesh(new THREE.RingGeometry(p.r * 1.4, p.r * 2.5, 96, 1),
-        new THREE.MeshBasicMaterial({ map: ringTex, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }));
-      sat.rotation.x = Math.PI / 2.2;
-      sat.position.x = p.orbit;
-      pivot.add(sat);
-    }
-
-    let moonPivot = null;
-    if (p.moon) {
-      moonPivot = new THREE.Group();
-      moonPivot.position.x = p.orbit;
-      const moon = new THREE.Mesh(planetGeo, new THREE.MeshStandardMaterial({ map: tex.rock, roughness: 0.95 }));
-      moon.position.x = 0.45;
-      moon.scale.setScalar(0.07);
-      moonPivot.add(moon);
-      pivot.add(moonPivot);
-    }
-    system.add(pivot);
-    return { pivot, body, moonPivot, speed: p.speed, phase: i * 0.9 };
-  });
-
-  /* пояс астероидов */
-  const dotC = document.createElement('canvas');
-  dotC.width = dotC.height = 32;
-  const dc = dotC.getContext('2d');
-  const dg = dc.createRadialGradient(16, 16, 0, 16, 16, 16);
-  dg.addColorStop(0, '#fff'); dg.addColorStop(1, 'rgba(255,255,255,0)');
-  dc.fillStyle = dg; dc.fillRect(0, 0, 32, 32);
-  const dotTex = new THREE.CanvasTexture(dotC);
-  const beltN = mobile ? 200 : 600;
-  const beltPos = new Float32Array(beltN * 3);
-  for (let i = 0; i < beltN; i++) {
-    const a = Math.random() * Math.PI * 2, r = 3.45 + Math.random() * 0.45;
-    beltPos[i * 3] = Math.cos(a) * r;
-    beltPos[i * 3 + 1] = (Math.random() - 0.5) * 0.08;
-    beltPos[i * 3 + 2] = Math.sin(a) * r;
+  /* заднее антикрыло GT3 RS */
+  for (const sz of [-0.62, 0.62]) {
+    for (let y = 0.74; y <= 1.2; y += V) pieces.push({ x: -1.85, y, z: sz, color: darkColor });
   }
-  const beltGeo = new THREE.BufferGeometry();
-  beltGeo.setAttribute('position', new THREE.BufferAttribute(beltPos, 3));
-  const belt = new THREE.Points(beltGeo, new THREE.PointsMaterial({ color: 0xb0b0b0, size: 0.035, map: dotTex, transparent: true, opacity: 0.6, depthWrite: false }));
-  system.add(belt);
-
-  /* далёкие звёзды */
-  const starN = mobile ? 150 : 400;
-  const starPos = new Float32Array(starN * 3);
-  for (let i = 0; i < starN; i++) {
-    starPos[i * 3] = (Math.random() - 0.5) * 60;
-    starPos[i * 3 + 1] = (Math.random() - 0.5) * 40;
-    starPos[i * 3 + 2] = -25 - Math.random() * 20;
+  for (let z = -0.95; z <= 0.96; z += V) {
+    for (let x = -2.05; x <= -1.65; x += V) pieces.push({ x, y: 1.24, z, color: bodyColor });
   }
-  const starGeo = new THREE.BufferGeometry();
-  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0x8a8a8a, size: 0.08, map: dotTex, transparent: true, opacity: 0.7, depthWrite: false })));
 
-  /* позы системы по прокрутке */
+  const boxGeo = new THREE.BoxGeometry(V * 0.96, V * 0.96, V * 0.96);
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.28, metalness: 0.15 });
+  const mesh = new THREE.InstancedMesh(boxGeo, mat, pieces.length);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  car.add(mesh);
+
+  const dummy = new THREE.Object3D();
+  const starts = [];
+  const rots = [];
+  const delays = [];
+  const targets = [];
+  for (let i = 0; i < pieces.length; i++) {
+    const p = pieces[i];
+    mesh.setColorAt(i, p.color);
+    targets.push(new THREE.Vector3(p.x, p.y, p.z));
+    starts.push(new THREE.Vector3(
+      1 + Math.random() * 6,
+      -2 + Math.random() * 6,
+      -7 + Math.random() * 5
+    ));
+    rots.push(new THREE.Vector3(Math.random() * 6, Math.random() * 6, Math.random() * 6));
+    delays.push(Math.random() * 0.55);
+    dummy.position.copy(starts[i]);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+  }
+  mesh.instanceColor.needsUpdate = true;
+
+  /* ---------- колёса ---------- */
+  const wheelGroup = new THREE.Group();
+  const tireGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.26, mobile ? 18 : 28);
+  const hubGeo = new THREE.CylinderGeometry(0.19, 0.19, 0.28, mobile ? 14 : 22);
+  const tireMat = new THREE.MeshStandardMaterial({ color: 0x0d0d0d, roughness: 0.85 });
+  const hubMat = new THREE.MeshStandardMaterial({ color: 0x9a9a9a, roughness: 0.3, metalness: 0.7 });
+  for (const wx of [1.35, -1.35]) for (const wz of [0.85, -0.85]) {
+    const w = new THREE.Group();
+    const tire = new THREE.Mesh(tireGeo, tireMat);
+    const hub = new THREE.Mesh(hubGeo, hubMat);
+    tire.rotation.x = hub.rotation.x = Math.PI / 2;
+    w.add(tire, hub);
+    w.position.set(wx, 0.36, wz);
+    wheelGroup.add(w);
+  }
+  car.add(wheelGroup);
+
+  /* мягкая тень под машиной */
+  const shC = document.createElement('canvas');
+  shC.width = shC.height = 128;
+  const sg = shC.getContext('2d');
+  const sgr = sg.createRadialGradient(64, 64, 0, 64, 64, 64);
+  sgr.addColorStop(0, 'rgba(0,0,0,.55)');
+  sgr.addColorStop(1, 'rgba(0,0,0,0)');
+  sg.fillStyle = sgr; sg.fillRect(0, 0, 128, 128);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.2),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shC), transparent: true, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.02;
+  car.add(shadow);
+
+  /* ---------- позы по скроллу ---------- */
   const KF = [
-    { x: 2.6, y: 0.2, s: 0.55 },
-    { x: -2.6, y: -0.2, s: 0.5 },
-    { x: 2.8, y: 0.4, s: 0.45 },
-    { x: -2.6, y: 0, s: 0.55 },
-    { x: 0, y: -0.3, s: 0.72 }
+    { x: 2.2, y: -0.3, s: 0.85 },
+    { x: -2.4, y: -0.4, s: 0.75 },
+    { x: 2.5, y: 0.1, s: 0.65 },
+    { x: -2.4, y: -0.2, s: 0.8 },
+    { x: 0, y: -0.5, s: 0.95 }
   ];
   const ease = t => t * t * (3 - 2 * t);
+  const easeOut = t => 1 - Math.pow(1 - t, 3);
   let cx = null, cy = 0, cs = 1;
-  let pmx = 0, pmy = 0;
+  let pmx = 0, pmy = 0, lastAssembly = -1;
 
   const resize = () => {
     const w = innerWidth, h = innerHeight;
@@ -584,7 +564,9 @@ try {
     camera.updateProjectionMatrix();
   };
 
+  const tmp = new THREE.Vector3();
   const clock = new THREE.Clock();
+
   const frame = () => {
     const t = clock.getElapsedTime();
     const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
@@ -594,27 +576,36 @@ try {
     const f = ease(p - i);
     const a = KF[i], b = KF[i + 1];
     const tx = mobile ? 0 : a.x + (b.x - a.x) * f;
-    const ty = mobile ? 2.2 : a.y + (b.y - a.y) * f;
-    const ts = mobile ? 0.26 : a.s + (b.s - a.s) * f;
+    const ty = mobile ? 1.5 : a.y + (b.y - a.y) * f;
+    const ts = mobile ? 0.5 : a.s + (b.s - a.s) * f;
 
     if (cx === null) { cx = tx; cy = ty; cs = ts; }
     cx += (tx - cx) * 0.06;
     cy += (ty - cy) * 0.06;
     cs += (ts - cs) * 0.06;
 
-    camera.position.set(pmx * 0.35, -pmy * 0.25, 11);
+    camera.position.set(pmx * 0.35, -pmy * 0.25, 9);
     camera.lookAt(0, 0, 0);
+    car.position.set(cx + pmx * 0.12, cy - pmy * 0.08, 0);
+    car.scale.setScalar(cs);
+    car.rotation.set(0.12, -0.55 + pr * 1.4 + Math.sin(t * 0.15) * 0.06 + pmx * 0.1, 0);
 
-    system.position.set(cx + pmx * 0.15, cy - pmy * 0.1, 0);
-    system.scale.setScalar(cs);
-    system.rotation.set(-0.9 + pr * 0.5 + pmy * 0.05, t * 0.03, 0);
-
-    sun.rotation.y = t * 0.15;
-    belt.rotation.y = t * 0.02;
-    for (const pl of planets) {
-      pl.pivot.rotation.y = t * pl.speed + pl.phase;
-      pl.body.rotation.y = t * 0.6;
-      if (pl.moonPivot) pl.moonPivot.rotation.y = t * 2.4;
+    /* сборка: от разбросанных деталей к машине за первые экраны скролла */
+    const assembly = reduced ? 1 : 0.35 + 0.65 * Math.min(1, scrollY / (innerHeight * 1.1));
+    if (Math.abs(assembly - lastAssembly) > 0.0004) {
+      lastAssembly = assembly;
+      for (let k = 0; k < pieces.length; k++) {
+        const e = easeOut(Math.min(1, Math.max(0, (assembly - delays[k]) / (1 - delays[k]))));
+        tmp.copy(starts[k]).lerp(targets[k], e);
+        dummy.position.copy(tmp);
+        dummy.rotation.set(rots[k].x * (1 - e), rots[k].y * (1 - e), rots[k].z * (1 - e));
+        dummy.scale.setScalar(0.35 + 0.65 * e);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(k, dummy.matrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      wheelGroup.scale.setScalar(Math.max(0.001, easeOut(Math.min(1, Math.max(0, (assembly - 0.7) / 0.3)))));
+      wheelGroup.children.forEach(w => { w.rotation.z = (1 - assembly) * 4; });
     }
 
     renderer.render(scene, camera);
