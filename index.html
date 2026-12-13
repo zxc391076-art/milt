@@ -97,9 +97,6 @@ nav a:hover::after{transform:scaleX(1);transform-origin:left}
 .pulse::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1px solid var(--ink);animation:ping 2.4s var(--ease) infinite}
 @keyframes ping{from{transform:scale(.4);opacity:.9}to{transform:scale(1.8);opacity:0}}
 .hint{position:absolute;right:var(--pad);bottom:28px;z-index:1;font-size:11px;letter-spacing:.14em}
-.bigword{position:absolute;left:0;right:0;bottom:-.18em;z-index:0;text-align:center;font-family:var(--display);font-weight:600;
-  font-size:clamp(120px,30vw,420px);line-height:.8;letter-spacing:-.06em;white-space:nowrap;pointer-events:none;
-  color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.07);user-select:none}
 
 /* бегущая строка */
 .ticker{position:relative;z-index:1;overflow:hidden;border-block:1px solid var(--line);padding:22px 0;background:var(--bg)}
@@ -245,7 +242,6 @@ footer{position:relative;z-index:1;padding:32px 0;border-top:1px solid var(--lin
 
 <main>
   <section class="hero" id="hero">
-    <div class="bigword" aria-hidden="true">milt.</div>
     <div class="wrap hero-text">
       <p class="eyebrow">портфолио · 2026</p>
       <h1 class="title">
@@ -407,17 +403,10 @@ try {
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  const key = new THREE.DirectionalLight(0xffffff, 1.4);
-  key.position.set(3, 4, 5);
-  scene.add(key);
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-  camera.position.z = 7;
+  camera.position.z = 11;
 
-  /* главный объект: тёмный металл + каркас поверх + кольцо */
-  const obj = new THREE.Group();
-  const knot = new THREE.Group();
-  const geo = new THREE.IcosahedronGeometry(1, mobile ? 2 : 3);
   const uTime = { value: 0 };
   const living = (mat, amp) => {
     mat.onBeforeCompile = sh => {
@@ -428,28 +417,7 @@ try {
     };
     return mat;
   };
-  const core = new THREE.Mesh(geo, living(new THREE.MeshStandardMaterial({ color: 0x1a1a1a, metalness: 1, roughness: 0.26, flatShading: true }), 0.07));
-  const wire = new THREE.Mesh(geo, living(new THREE.MeshBasicMaterial({ color: 0xbdbdbd, wireframe: true, transparent: true, opacity: 0.16 }), 0.07));
-  wire.scale.setScalar(1.004);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.72, 0.012, 8, mobile ? 96 : 180),
-    new THREE.MeshStandardMaterial({ color: 0xdadada, metalness: 1, roughness: 0.15 }));
-  ring.rotation.x = Math.PI / 2.6;
-  knot.add(core, wire);
-  obj.add(knot, ring);
 
-  /* пыль вокруг объекта */
-  const N = mobile ? 90 : 240;
-  const dustPos = new Float32Array(N * 3);
-  for (let i = 0; i < N; i++) {
-    const r = 2.2 + Math.random() * 2.2;
-    const th = Math.random() * Math.PI * 2;
-    const ph = Math.acos(2 * Math.random() - 1);
-    dustPos[i * 3] = r * Math.sin(ph) * Math.cos(th);
-    dustPos[i * 3 + 1] = r * Math.sin(ph) * Math.sin(th);
-    dustPos[i * 3 + 2] = r * Math.cos(ph);
-  }
-  const dustGeo = new THREE.BufferGeometry();
-  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
   const dotCanvas = document.createElement('canvas');
   dotCanvas.width = dotCanvas.height = 32;
   const dc = dotCanvas.getContext('2d');
@@ -459,54 +427,92 @@ try {
   dc.fillStyle = dgr;
   dc.fillRect(0, 0, 32, 32);
   const dotTex = new THREE.CanvasTexture(dotCanvas);
-  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xbfbfbf, size: 0.05, map: dotTex, transparent: true, opacity: 0.6, depthWrite: false }));
-  obj.add(dust);
-  scene.add(obj);
 
-  /* живой фон: сетка точек, которая волнуется в шейдере */
-  const GX = mobile ? 40 : 90, GZ = mobile ? 28 : 60;
-  const gridPos = new Float32Array(GX * GZ * 3);
-  for (let z = 0; z < GZ; z++) for (let x = 0; x < GX; x++) {
-    const k = (z * GX + x) * 3;
-    gridPos[k] = (x / (GX - 1) - 0.5) * 24;
-    gridPos[k + 2] = (z / (GZ - 1) - 0.5) * 15 - 4.5;
+  const system = new THREE.Group();
+  scene.add(system);
+
+  /* солнце: белое ядро, тёмная сетка и свечение */
+  const sunGeo = new THREE.IcosahedronGeometry(0.8, mobile ? 2 : 3);
+  const sun = new THREE.Mesh(sunGeo, living(new THREE.MeshBasicMaterial({ color: 0xffffff }), 0.03));
+  const sunWire = new THREE.Mesh(sunGeo, living(new THREE.MeshBasicMaterial({ color: 0x000000, wireframe: true, transparent: true, opacity: 0.3 }), 0.03));
+  sunWire.scale.setScalar(1.01);
+  const glowCanvas = document.createElement('canvas');
+  glowCanvas.width = glowCanvas.height = 128;
+  const gc = glowCanvas.getContext('2d');
+  const gg = gc.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gg.addColorStop(0, 'rgba(255,255,255,.8)');
+  gg.addColorStop(0.2, 'rgba(255,255,255,.22)');
+  gg.addColorStop(1, 'rgba(255,255,255,0)');
+  gc.fillStyle = gg;
+  gc.fillRect(0, 0, 128, 128);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(glowCanvas), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  glow.scale.setScalar(3.4);
+  system.add(sun, sunWire, glow);
+  system.add(new THREE.PointLight(0xffffff, 30, 0, 1.4));
+
+  /* планеты: радиус, орбита, скорость, оттенок серого */
+  const PLANETS = [
+    { r: 0.13, orbit: 1.5, speed: 0.9, tone: 0x8c8c8c, rough: 0.9 },
+    { r: 0.22, orbit: 2.0, speed: 0.6, tone: 0xd6d6d6, rough: 0.5 },
+    { r: 0.24, orbit: 2.6, speed: 0.45, tone: 0x4d4d4d, rough: 0.7, moon: true },
+    { r: 0.18, orbit: 3.1, speed: 0.34, tone: 0xa6a6a6, rough: 0.8 },
+    { r: 0.5, orbit: 4.0, speed: 0.2, tone: 0xbdbdbd, rough: 0.45 },
+    { r: 0.38, orbit: 4.8, speed: 0.14, tone: 0x707070, rough: 0.35, ring: true },
+    { r: 0.3, orbit: 5.5, speed: 0.1, tone: 0xe6e6e6, rough: 0.25 }
+  ];
+  const planetGeo = new THREE.IcosahedronGeometry(1, mobile ? 1 : 2);
+  const planets = PLANETS.map((p, i) => {
+    const track = new THREE.Mesh(new THREE.RingGeometry(p.orbit - 0.01, p.orbit + 0.01, 256),
+      new THREE.MeshBasicMaterial({ color: 0xbdbdbd, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
+    track.rotation.x = Math.PI / 2;
+    system.add(track);
+
+    const pivot = new THREE.Group();
+    const body = new THREE.Mesh(planetGeo, new THREE.MeshStandardMaterial({ color: p.tone, metalness: 0.3, roughness: p.rough, flatShading: true }));
+    body.position.x = p.orbit;
+    body.scale.setScalar(p.r);
+    pivot.add(body);
+    if (p.ring) {
+      const sat = new THREE.Mesh(new THREE.RingGeometry(p.r * 1.6, p.r * 2.4, 96),
+        new THREE.MeshBasicMaterial({ color: 0xcfcfcf, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false }));
+      sat.rotation.x = Math.PI / 2;
+      sat.position.x = p.orbit;
+      pivot.add(sat);
+    }
+    let moonPivot = null;
+    if (p.moon) {
+      moonPivot = new THREE.Group();
+      moonPivot.position.x = p.orbit;
+      const moon = new THREE.Mesh(planetGeo, new THREE.MeshStandardMaterial({ color: 0xc8c8c8, roughness: 0.9, flatShading: true }));
+      moon.position.x = 0.45;
+      moon.scale.setScalar(0.07);
+      moonPivot.add(moon);
+      pivot.add(moonPivot);
+    }
+    system.add(pivot);
+    return { pivot, body, moonPivot, speed: p.speed, phase: i * 0.9 };
+  });
+
+  /* пояс астероидов между Марсом и Юпитером */
+  const beltN = mobile ? 160 : 480;
+  const beltPos = new Float32Array(beltN * 3);
+  for (let i = 0; i < beltN; i++) {
+    const a = Math.random() * Math.PI * 2, r = 3.45 + Math.random() * 0.45;
+    beltPos[i * 3] = Math.cos(a) * r;
+    beltPos[i * 3 + 1] = (Math.random() - 0.5) * 0.08;
+    beltPos[i * 3 + 2] = Math.sin(a) * r;
   }
-  const gridGeo = new THREE.BufferGeometry();
-  gridGeo.setAttribute('position', new THREE.BufferAttribute(gridPos, 3));
-  const gridMat = new THREE.PointsMaterial({ color: 0x9a9a9a, size: 0.05, map: dotTex, transparent: true, opacity: 0.4, depthWrite: false });
-  gridMat.onBeforeCompile = sh => {
-    sh.uniforms.uTime = uTime;
-    sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      transformed.y = sin(position.x * 0.5 + uTime * 0.9) * 0.35 + sin(position.z * 0.7 - uTime * 0.6) * 0.25;`);
-  };
-  const grid = new THREE.Points(gridGeo, gridMat);
-  grid.position.y = -2.6;
-  scene.add(grid);
+  const beltGeo = new THREE.BufferGeometry();
+  beltGeo.setAttribute('position', new THREE.BufferAttribute(beltPos, 3));
+  system.add(new THREE.Points(beltGeo, new THREE.PointsMaterial({ color: 0xb0b0b0, size: 0.04, map: dotTex, transparent: true, opacity: 0.6, depthWrite: false })));
 
-  /* парящие каркасы в глубине и импульсы, расходящиеся от шара */
-  const shapeGeos = [new THREE.OctahedronGeometry(0.7, 0), new THREE.TorusKnotGeometry(0.5, 0.14, 64, 8), new THREE.IcosahedronGeometry(0.6, 0)];
-  const shapeMat = new THREE.MeshBasicMaterial({ color: 0xbdbdbd, wireframe: true, transparent: true, opacity: 0.13, depthWrite: false });
-  const shapes = Array.from({ length: mobile ? 4 : 8 }, (_, i) => {
-    const m = new THREE.Mesh(shapeGeos[i % shapeGeos.length], shapeMat);
-    m.userData = { x: Math.random() * 10 - 2, y: (Math.random() - 0.5) * 7, z: -6 - Math.random() * 8, sp: 0.2 + Math.random() * 0.3, ph: Math.random() * 6.28 };
-    m.scale.setScalar(0.7 + Math.random() * 0.9);
-    scene.add(m);
-    return m;
-  });
-  const ringGeo = new THREE.RingGeometry(0.97, 1, 128);
-  const rings = [0, 1, 2].map(() => {
-    const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xdcdcdc, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
-    scene.add(m);
-    return m;
-  });
-
-  /* позы объекта по прокрутке: x, y, масштаб — пять точек страницы */
+  /* позы системы по прокрутке: x, y, масштаб — пять точек страницы */
   const KF = [
-    { x: 2.3, y: 0.1, s: 1.0 },
-    { x: -2.3, y: -0.3, s: 0.8 },
-    { x: 2.4, y: 0.5, s: 0.7 },
-    { x: -2.4, y: 0, s: 0.9 },
-    { x: 0, y: -0.4, s: 1.1 }
+    { x: 2.6, y: 0.2, s: 0.55 },
+    { x: -2.6, y: -0.2, s: 0.5 },
+    { x: 2.8, y: 0.4, s: 0.45 },
+    { x: -2.6, y: 0, s: 0.55 },
+    { x: 0, y: -0.3, s: 0.72 }
   ];
   const ease = t => t * t * (3 - 2 * t);
   let cx = null, cy = 0, cs = 1;
@@ -523,44 +529,35 @@ try {
   const frame = () => {
     const t = clock.getElapsedTime();
     const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-    const p = Math.min(1, scrollY / max) * (KF.length - 1);
+    const pr = Math.min(1, scrollY / max);
+    const p = pr * (KF.length - 1);
     const i = Math.min(KF.length - 2, Math.floor(p));
     const f = ease(p - i);
     const a = KF[i], b = KF[i + 1];
-    const tx = mobile ? 1.15 + Math.sin(p * 4) * 0.18 : a.x + (b.x - a.x) * f;
-    const ty = mobile ? 1.35 + Math.cos(p * 3) * 0.12 : a.y + (b.y - a.y) * f;
-    const ts = (a.s + (b.s - a.s) * f) * (mobile ? 0.38 : 1);
+    const tx = mobile ? 0 : a.x + (b.x - a.x) * f;
+    const ty = mobile ? 2.2 : a.y + (b.y - a.y) * f;
+    const ts = mobile ? 0.26 : a.s + (b.s - a.s) * f;
 
     if (cx === null) { cx = tx; cy = ty; cs = ts; }
     cx += (tx - cx) * 0.06;
     cy += (ty - cy) * 0.06;
     cs += (ts - cs) * 0.06;
 
-    camera.position.set(pmx * 0.25, -pmy * 0.18, 7);
+    camera.position.set(pmx * 0.25, -pmy * 0.18, 11);
     camera.lookAt(0, 0, 0);
 
+    system.position.set(cx + pmx * 0.15, cy - pmy * 0.1, 0);
+    system.scale.setScalar(cs);
+    system.rotation.set(-0.9 + pr * 0.5, t * 0.03, 0);
+
     uTime.value = t;
-    obj.position.set(cx + pmx * 0.15 + Math.sin(t * 0.37) * 0.12, cy - pmy * 0.1 + Math.sin(t * 0.53) * 0.1, Math.cos(t * 0.29) * 0.3);
-    obj.scale.setScalar(cs * (1 + Math.sin(t * 1.2) * 0.03));
-    knot.rotation.y = t * 0.22 + pmx * 0.35;
-    knot.rotation.x = t * 0.11 - pmy * 0.2 + Math.sin(t * 0.6) * 0.08;
-    knot.rotation.z = Math.sin(t * 0.4) * 0.12;
-    ring.rotation.x = Math.PI / 2.6 + Math.sin(t * 0.5) * 0.2;
-    ring.rotation.z = t * 0.3;
-    key.position.set(Math.cos(t * 0.4) * 4, 4, Math.sin(t * 0.4) * 4 + 3);
-    dust.rotation.y = t * 0.04;
-    for (const m of shapes) {
-      const u = m.userData;
-      m.position.set(u.x + Math.cos(t * u.sp + u.ph) * 0.6, u.y + Math.sin(t * u.sp * 1.3 + u.ph) * 0.5, u.z);
-      m.rotation.set(t * u.sp + u.ph, t * u.sp * 0.7, 0);
+    sun.rotation.y = t * 0.2;
+    sunWire.rotation.y = -t * 0.1;
+    for (const pl of planets) {
+      pl.pivot.rotation.y = t * pl.speed + pl.phase;
+      pl.body.rotation.y = t * 0.8;
+      if (pl.moonPivot) pl.moonPivot.rotation.y = t * 2.4;
     }
-    rings.forEach((m, i) => {
-      const k = ((t + i * 1.33) % 4) / 4;
-      m.position.copy(obj.position);
-      m.position.z -= 0.6;
-      m.scale.setScalar(cs * (1.2 + k * 3.2));
-      m.material.opacity = (1 - k) * 0.3;
-    });
 
     renderer.render(scene, camera);
   };
