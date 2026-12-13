@@ -76,10 +76,12 @@ nav a:hover::after{transform:scaleX(1);transform-origin:left}
 .hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:flex-end;padding:140px 0 clamp(48px,8vh,96px);overflow:hidden}
 .hero-text{position:relative;z-index:1;width:100%}
 .hero .eyebrow{margin-bottom:clamp(20px,3vw,36px);animation:rise 1s var(--ease) both}
-.title{font-family:var(--display);font-weight:500;font-size:clamp(44px,9.2vw,148px);line-height:.98;letter-spacing:-.045em;margin-left:-.04em}
+.title{font-family:var(--display);font-weight:500;font-size:clamp(44px,9.2vw,148px);line-height:.98;letter-spacing:-.045em;margin-left:-.04em;perspective:800px}
 .ln{display:block;overflow:hidden;padding-bottom:.06em}
 .ln>span{display:inline-block;animation:rise 1.2s var(--ease) both;animation-delay:var(--d,0s)}
 .ghost{color:transparent;-webkit-text-stroke:1px rgba(237,237,237,.55)}
+.fl{display:inline-block;transform-origin:50% 80%;animation:drift 6s ease-in-out infinite;animation-delay:calc(var(--i) * -.41s)}
+@keyframes drift{0%,100%{transform:translate3d(0,0,0) rotateX(0deg)}50%{transform:translate3d(0,-.07em,0) rotateX(16deg)}}
 @keyframes rise{from{transform:translateY(110%);opacity:0}to{transform:none;opacity:1}}
 .lede{font-size:clamp(17px,1.6vw,20px);line-height:1.5;color:var(--muted);max-width:460px;margin-top:clamp(22px,3vw,36px);animation:fadeUp 1s var(--ease) .5s both}
 @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
@@ -456,9 +458,30 @@ try {
   dgr.addColorStop(1, 'rgba(255,255,255,0)');
   dc.fillStyle = dgr;
   dc.fillRect(0, 0, 32, 32);
-  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xbfbfbf, size: 0.05, map: new THREE.CanvasTexture(dotCanvas), transparent: true, opacity: 0.6, depthWrite: false }));
+  const dotTex = new THREE.CanvasTexture(dotCanvas);
+  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xbfbfbf, size: 0.05, map: dotTex, transparent: true, opacity: 0.6, depthWrite: false }));
   obj.add(dust);
   scene.add(obj);
+
+  /* живой фон: сетка точек, которая волнуется в шейдере */
+  const GX = mobile ? 40 : 90, GZ = mobile ? 28 : 60;
+  const gridPos = new Float32Array(GX * GZ * 3);
+  for (let z = 0; z < GZ; z++) for (let x = 0; x < GX; x++) {
+    const k = (z * GX + x) * 3;
+    gridPos[k] = (x / (GX - 1) - 0.5) * 24;
+    gridPos[k + 2] = (z / (GZ - 1) - 0.5) * 15 - 4.5;
+  }
+  const gridGeo = new THREE.BufferGeometry();
+  gridGeo.setAttribute('position', new THREE.BufferAttribute(gridPos, 3));
+  const gridMat = new THREE.PointsMaterial({ color: 0x9a9a9a, size: 0.05, map: dotTex, transparent: true, opacity: 0.4, depthWrite: false });
+  gridMat.onBeforeCompile = sh => {
+    sh.uniforms.uTime = uTime;
+    sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      transformed.y = sin(position.x * 0.5 + uTime * 0.9) * 0.35 + sin(position.z * 0.7 - uTime * 0.6) * 0.25;`);
+  };
+  const grid = new THREE.Points(gridGeo, gridMat);
+  grid.position.y = -2.6;
+  scene.add(grid);
 
   /* позы объекта по прокрутке: x, y, масштаб — пять точек страницы */
   const KF = [
@@ -572,6 +595,21 @@ const io = new IntersectionObserver(entries => entries.forEach(en => {
   io.unobserve(en.target);
 }), { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
 document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+/* буквы hero плавают каждая в своём ритме */
+let fi = 0;
+document.querySelectorAll('.title .ln > span').forEach(s => {
+  const text = s.textContent;
+  s.textContent = '';
+  for (const ch of text) {
+    if (ch === ' ') { s.append(' '); continue; }
+    const f = document.createElement('span');
+    f.className = 'fl';
+    f.style.setProperty('--i', fi++);
+    f.textContent = ch;
+    s.append(f);
+  }
+});
 
 /* разбивка заголовков на буквы */
 document.querySelectorAll('.split').forEach(h => {
