@@ -483,6 +483,23 @@ try {
   grid.position.y = -2.6;
   scene.add(grid);
 
+  /* парящие каркасы в глубине и импульсы, расходящиеся от шара */
+  const shapeGeos = [new THREE.OctahedronGeometry(0.7, 0), new THREE.TorusKnotGeometry(0.5, 0.14, 64, 8), new THREE.IcosahedronGeometry(0.6, 0)];
+  const shapeMat = new THREE.MeshBasicMaterial({ color: 0xbdbdbd, wireframe: true, transparent: true, opacity: 0.13, depthWrite: false });
+  const shapes = Array.from({ length: mobile ? 4 : 8 }, (_, i) => {
+    const m = new THREE.Mesh(shapeGeos[i % shapeGeos.length], shapeMat);
+    m.userData = { x: Math.random() * 10 - 2, y: (Math.random() - 0.5) * 7, z: -6 - Math.random() * 8, sp: 0.2 + Math.random() * 0.3, ph: Math.random() * 6.28 };
+    m.scale.setScalar(0.7 + Math.random() * 0.9);
+    scene.add(m);
+    return m;
+  });
+  const ringGeo = new THREE.RingGeometry(0.97, 1, 128);
+  const rings = [0, 1, 2].map(() => {
+    const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xdcdcdc, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+    scene.add(m);
+    return m;
+  });
+
   /* позы объекта по прокрутке: x, y, масштаб — пять точек страницы */
   const KF = [
     { x: 2.3, y: 0.1, s: 1.0 },
@@ -532,6 +549,18 @@ try {
     ring.rotation.z = t * 0.3;
     key.position.set(Math.cos(t * 0.4) * 4, 4, Math.sin(t * 0.4) * 4 + 3);
     dust.rotation.y = t * 0.04;
+    for (const m of shapes) {
+      const u = m.userData;
+      m.position.set(u.x + Math.cos(t * u.sp + u.ph) * 0.6, u.y + Math.sin(t * u.sp * 1.3 + u.ph) * 0.5, u.z);
+      m.rotation.set(t * u.sp + u.ph, t * u.sp * 0.7, 0);
+    }
+    rings.forEach((m, i) => {
+      const k = ((t + i * 1.33) % 4) / 4;
+      m.position.copy(obj.position);
+      m.position.z -= 0.6;
+      m.scale.setScalar(cs * (1.2 + k * 3.2));
+      m.material.opacity = (1 - k) * 0.3;
+    });
 
     renderer.render(scene, camera);
   };
